@@ -48,7 +48,32 @@ public class Transaction {
     @Column(nullable = false, updatable = false)
     private Instant createdAt = Instant.now();
 
+
+    @Column(length = 64)
+    private String accountId;
+
+    @Column(length = 64)
+    private String counterpartyId;
+
+    @Column(length = 96)
+    private String externalId;
+
+    private Instant occurredAt;
+
     public Transaction() {}
+
+    public String getAccountId() { return accountId; }
+    public void setAccountId(String accountId) { this.accountId = accountId; }
+
+    public String getCounterpartyId() { return counterpartyId; }
+    public void setCounterpartyId(String counterpartyId) { this.counterpartyId = counterpartyId; }
+
+    public String getExternalId() { return externalId; }
+    public void setExternalId(String externalId) { this.externalId = externalId; }
+
+    public Instant getOccurredAt() { return occurredAt; }
+    public void setOccurredAt(Instant occurredAt) { this.occurredAt = occurredAt; }
+
 
     public Long getId() { return id; }
 

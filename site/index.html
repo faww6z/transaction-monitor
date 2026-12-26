@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="An interactive synthetic financial crime investigation replay.">
+    <title>Transaction Monitor · Investigation Replay</title>
+    <link rel="stylesheet" href="replay.css">
+    <script src="replay.js" defer></script>
+</head>
+<body>
+<header class="masthead">
+    <div class="container masthead-inner">
+        <a class="wordmark" href="./"><span class="mark" aria-hidden="true">TM</span> Transaction Monitor</a>
+        <div class="top-links">
+            <span class="mode">Synthetic case replay</span>
+            <a href="https://github.com/faww6z/transaction-monitor/tree/codex/financial-crime-mvp">Source code</a>
+        </div>
+    </div>
+</header>
+<main class="container">
+    <div class="intro">
+        <div>
+            <h1>Review a transaction alert</h1>
+            <p>Follow a synthetic transaction from detection to an analyst decision.</p>
+        </div>
+        <button id="reset" class="secondary" type="button" disabled>Reset replay</button>
+    </div>
+    <ol class="progress" aria-label="Investigation progress">
+        <li id="nav-alert" aria-current="step">Alert</li>
+        <li id="nav-evidence">Evidence</li>
+        <li id="nav-report">Saved AI draft</li>
+        <li id="nav-decision">Decision</li>
+    </ol>
+    <p id="loading" role="status">Loading the seeded case…</p>
+    <div id="layout" class="layout" hidden>
+        <article class="surface">
+            <section id="alert" class="step" aria-labelledby="alert-title">
+                <div class="title-row">
+                    <h2 id="alert-title" tabindex="-1">Flagged transaction</h2>
+                    <span id="level" class="flag"></span>
+                </div>
+                <div class="amount" id="amount"></div>
+                <p>Payment for synthetic account <strong id="account"></strong></p>
+                <dl class="facts">
+                    <div><dt>Event time</dt><dd id="time"></dd></div>
+                    <div><dt>Priority score</dt><dd id="score"></dd></div>
+                    <div><dt>Detector</dt><dd id="detector"></dd></div>
+                </dl>
+                <p class="hint">The score measures review priority.</p>
+                <button class="primary" id="show-evidence" type="button">Inspect evidence <span aria-hidden="true">→</span></button>
+            </section>
+            <section id="evidence" class="step" aria-labelledby="evidence-title" hidden>
+                <h2 id="evidence-title" tabindex="-1">Why the system flagged it</h2>
+                <p>Compare the transaction with the account’s recent history.</p>
+                <div id="chart" class="chart" role="img"></div>
+                <p class="hint">The highlighted bar is the flagged payment. Hover over a bar for its amount.</p>
+                <div id="factors" class="factors"></div>
+                <button class="primary" id="show-report" type="button">Review saved AI draft <span aria-hidden="true">→</span></button>
+            </section>
+            <section id="report" class="step" aria-labelledby="report-title" hidden>
+                <div class="title-row">
+                    <h2 id="report-title" tabindex="-1">Investigation draft</h2>
+                    <span class="flag neutral">Saved local run</span>
+                </div>
+                <p class="hint" id="model"></p>
+                <h3>Observed evidence</h3>
+                <ul class="observations" id="observations"></ul>
+                <h3>Interpretation</h3>
+                <p id="interpretation"></p>
+                <h3>Uncertainty</h3>
+                <p id="uncertainty"></p>
+                <h3>Recommendation</h3>
+                <p id="recommendation"></p>
+                <details>
+                    <summary>Sources and tool calls</summary>
+                    <div id="sources"></div>
+                    <ul id="tools"></ul>
+                </details>
+                <button class="primary" id="show-decision" type="button">Decide on the alert <span aria-hidden="true">→</span></button>
+            </section>
+            <section id="decision" class="step" aria-labelledby="decision-title" hidden>
+                <h2 id="decision-title" tabindex="-1">Record your decision</h2>
+                <p>Escalate for further review or dismiss the alert. The replay saves the outcome in this browser session.</p>
+                <form id="decision-form">
+                    <label for="note">Rationale <span class="hint">(optional)</span></label>
+                    <textarea id="note" maxlength="300" placeholder="What evidence informed your decision?"></textarea>
+                    <div class="actions">
+                        <button class="primary" type="submit" name="decision" value="Escalated">Escalate</button>
+                        <button class="secondary" type="submit" name="decision" value="Dismissed">Dismiss</button>
+                    </div>
+                </form>
+                <div id="outcome" class="outcome" role="status" hidden>
+                    <strong id="disposition"></strong>
+                    <p id="decision-note"></p>
+                    <span>Your decision has been added to the activity log.</span>
+                </div>
+            </section>
+            <div class="step-footer"><button id="back" class="plain" type="button" hidden>← Previous step</button></div>
+        </article>
+        <aside class="surface side" aria-labelledby="log-title">
+            <h2 id="log-title">Activity log</h2>
+            <ol id="timeline" class="timeline" aria-live="polite"></ol>
+            <details>
+                <summary>About this replay</summary>
+                <p>Detection evidence and the draft come from a recorded local run with synthetic data. Live scoring and model tool calls are available in the local application.</p>
+            </details>
+        </aside>
+    </div>
+</main>
+<footer class="container footer">
+    <p>Educational prototype. Sample data and guidance are provided for demonstration.</p>
+</footer>
+</body>
+</html>

@@ -27,6 +27,10 @@ public class TransactionApiController {
         txn.setNewBalanceOrig(req.getNewBalanceOrig());
         txn.setOldBalanceDest(req.getOldBalanceDest());
         txn.setNewBalanceDest(req.getNewBalanceDest());
+        txn.setAccountId(req.getAccountId());
+        txn.setCounterpartyId(req.getCounterpartyId());
+        txn.setExternalId(req.getExternalId());
+        txn.setOccurredAt(req.getOccurredAt());
 
         RiskScore score = transactionService.ingest(txn);
 

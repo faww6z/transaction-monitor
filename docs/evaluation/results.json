@@ -1,0 +1,178 @@
+{
+  "validation" : {
+    "RULES" : {
+      "reviewed" : 35,
+      "tp" : 5,
+      "fp" : 30,
+      "tn" : 660,
+      "fn" : 19,
+      "precision" : 0.14285714285714285,
+      "recall" : 0.20833333333333334,
+      "f1" : 0.1694915254237288,
+      "falsePositiveRate" : 0.043478260869565216,
+      "averagePrecision" : 0.2496102214470694,
+      "alertsPerThousand" : 49.01960784313725
+    },
+    "STANDARD" : {
+      "reviewed" : 35,
+      "tp" : 15,
+      "fp" : 20,
+      "tn" : 670,
+      "fn" : 9,
+      "precision" : 0.42857142857142855,
+      "recall" : 0.625,
+      "f1" : 0.5084745762711864,
+      "falsePositiveRate" : 0.028985507246376812,
+      "averagePrecision" : 0.40978057889822594,
+      "alertsPerThousand" : 49.01960784313725
+    },
+    "ROBUST" : {
+      "reviewed" : 35,
+      "tp" : 19,
+      "fp" : 16,
+      "tn" : 674,
+      "fn" : 5,
+      "precision" : 0.5428571428571428,
+      "recall" : 0.7916666666666666,
+      "f1" : 0.6440677966101694,
+      "falsePositiveRate" : 0.02318840579710145,
+      "averagePrecision" : 0.5628787878787879,
+      "alertsPerThousand" : 49.01960784313725
+    },
+    "HYBRID" : {
+      "reviewed" : 35,
+      "tp" : 19,
+      "fp" : 16,
+      "tn" : 674,
+      "fn" : 5,
+      "precision" : 0.5428571428571428,
+      "recall" : 0.7916666666666666,
+      "f1" : 0.6440677966101694,
+      "falsePositiveRate" : 0.02318840579710145,
+      "averagePrecision" : 0.5835526129643778,
+      "alertsPerThousand" : 49.01960784313725
+    }
+  },
+  "reviewRate" : 0.05,
+  "holdoutRuleScoringMicros" : {
+    "p95" : 1.583,
+    "p50" : 0.375
+  },
+  "holdout" : {
+    "RULES" : {
+      "reviewed" : 34,
+      "tp" : 5,
+      "fp" : 29,
+      "tn" : 635,
+      "fn" : 18,
+      "precision" : 0.14705882352941177,
+      "recall" : 0.21739130434782608,
+      "f1" : 0.1754385964912281,
+      "falsePositiveRate" : 0.043674698795180725,
+      "averagePrecision" : 0.24591729197106402,
+      "alertsPerThousand" : 49.490538573508005
+    },
+    "STANDARD" : {
+      "reviewed" : 34,
+      "tp" : 15,
+      "fp" : 19,
+      "tn" : 645,
+      "fn" : 8,
+      "precision" : 0.4411764705882353,
+      "recall" : 0.6521739130434783,
+      "f1" : 0.5263157894736842,
+      "falsePositiveRate" : 0.0286144578313253,
+      "averagePrecision" : 0.4050851211948611,
+      "alertsPerThousand" : 49.490538573508005
+    },
+    "ROBUST" : {
+      "reviewed" : 34,
+      "tp" : 16,
+      "fp" : 18,
+      "tn" : 646,
+      "fn" : 7,
+      "precision" : 0.47058823529411764,
+      "recall" : 0.6956521739130435,
+      "f1" : 0.5614035087719297,
+      "falsePositiveRate" : 0.02710843373493976,
+      "averagePrecision" : 0.46735718769617074,
+      "alertsPerThousand" : 49.490538573508005
+    },
+    "HYBRID" : {
+      "reviewed" : 34,
+      "tp" : 16,
+      "fp" : 18,
+      "tn" : 646,
+      "fn" : 7,
+      "precision" : 0.47058823529411764,
+      "recall" : 0.6956521739130435,
+      "f1" : 0.5614035087719297,
+      "falsePositiveRate" : 0.02710843373493976,
+      "averagePrecision" : 0.49997686270715014,
+      "alertsPerThousand" : 49.490538573508005
+    }
+  },
+  "holdoutPositives" : 23,
+  "holdoutCombinedScoringMicros" : {
+    "p95" : 83.041,
+    "p50" : 18.5
+  },
+  "seed" : 28041,
+  "records" : 2676,
+  "validationRecords" : 714,
+  "fixedScore40Holdout" : {
+    "RULES" : {
+      "reviewed" : 7,
+      "tp" : 5,
+      "fp" : 2,
+      "tn" : 662,
+      "fn" : 18,
+      "precision" : 0.7142857142857143,
+      "recall" : 0.21739130434782608,
+      "f1" : 0.3333333333333333,
+      "falsePositiveRate" : 0.0030120481927710845,
+      "averagePrecision" : 0.24591729197106402,
+      "alertsPerThousand" : 10.189228529839884
+    },
+    "STANDARD" : {
+      "reviewed" : 16,
+      "tp" : 8,
+      "fp" : 8,
+      "tn" : 656,
+      "fn" : 15,
+      "precision" : 0.5,
+      "recall" : 0.34782608695652173,
+      "f1" : 0.41025641025641024,
+      "falsePositiveRate" : 0.012048192771084338,
+      "averagePrecision" : 0.4050851211948611,
+      "alertsPerThousand" : 23.28966521106259
+    },
+    "ROBUST" : {
+      "reviewed" : 28,
+      "tp" : 14,
+      "fp" : 14,
+      "tn" : 650,
+      "fn" : 9,
+      "precision" : 0.5,
+      "recall" : 0.6086956521739131,
+      "f1" : 0.5490196078431373,
+      "falsePositiveRate" : 0.02108433734939759,
+      "averagePrecision" : 0.46735718769617074,
+      "alertsPerThousand" : 40.756914119359536
+    },
+    "HYBRID" : {
+      "reviewed" : 28,
+      "tp" : 14,
+      "fp" : 14,
+      "tn" : 650,
+      "fn" : 9,
+      "precision" : 0.5,
+      "recall" : 0.6086956521739131,
+      "f1" : 0.5490196078431373,
+      "falsePositiveRate" : 0.02108433734939759,
+      "averagePrecision" : 0.49997686270715014,
+      "alertsPerThousand" : 40.756914119359536
+    }
+  },
+  "holdoutRecords" : 687
+}
