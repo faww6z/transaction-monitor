@@ -1,62 +1,102 @@
 package com.fawwaz.transactionmonitor.web.mvc;
 
-import com.fawwaz.transactionmonitor.domain.Alert;
+import com.fawwaz.transactionmonitor.demo.DemoService;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import com.fawwaz.transactionmonitor.domain.enums.AlertStatus;
+import com.fawwaz.transactionmonitor.investigation.InvestigationService;
 import com.fawwaz.transactionmonitor.repository.AlertRepository;
+import com.fawwaz.transactionmonitor.risk.RiskEvidence;
+import com.fawwaz.transactionmonitor.service.AccountHistory;
+import com.fawwaz.transactionmonitor.service.AlertService;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.Comparator;
-import java.util.List;
+import java.security.Principal;
 
 @Controller
-@RequestMapping("/alerts")
 public class AlertMvcController {
 
     private final AlertRepository alertRepository;
+    private final AlertService alertService;
+    private final AccountHistory history;
+    private final RiskEvidence evidence;
+    private final InvestigationService investigations;
+    private final DemoService demo;
 
-    public AlertMvcController(AlertRepository alertRepository) {
+    public AlertMvcController(AlertRepository alertRepository, AlertService alertService, AccountHistory history,
+                              RiskEvidence evidence, InvestigationService investigations, DemoService demo) {
         this.alertRepository = alertRepository;
+        this.alertService = alertService;
+        this.history = history;
+        this.evidence = evidence;
+        this.investigations = investigations;
+        this.demo = demo;
     }
 
-    @GetMapping
-    public String list(@RequestParam(required = false) AlertStatus status, Model model) {
-        List<Alert> alerts = (status == null)
-                ? alertRepository.findAll()
-                : alertRepository.findByStatusOrderByCreatedAtDesc(status);
-
-        alerts.sort(Comparator.comparing(Alert::getCreatedAt).reversed());
-
-        model.addAttribute("alerts", alerts);
+    @GetMapping("/alerts")
+    public String list(@RequestParam(required = false) AlertStatus status,
+                       @RequestParam(defaultValue = "0") int page, Model model) {
+        var request = PageRequest.of(Math.max(0, page), 25, Sort.by("riskScore.score", "createdAt", "id").descending());
+        var results = status == null ? alertRepository.findAll(request) : alertRepository.findByStatus(status, request);
+        model.addAttribute("results", results);
+        model.addAttribute("alerts", results.getContent());
         model.addAttribute("statuses", AlertStatus.values());
         model.addAttribute("selectedStatus", status);
         return "alerts";
     }
 
-    @GetMapping("/{id}")
-    public String detail(@PathVariable Long id, Model model) {
-        Alert alert = alertRepository.findById(id)
-                .orElseThrow(() -> new IllegalArgumentException("Alert not found: " + id));
-
+    @GetMapping("/alerts/{id}")
+    public String detail(@PathVariable Long id, @RequestParam(required = false) Long run, Model model) {
+        var alert = alertService.getAlert(id);
         model.addAttribute("alert", alert);
-        model.addAttribute("statuses", AlertStatus.values());
+        model.addAttribute("events", alertService.history(id));
+        model.addAttribute("statuses", alert.getStatus().next());
+        model.addAttribute("factors", evidence.find(alert.getRiskScore().getId()));
+        model.addAttribute("history", history.prior(alert.getTransaction()).stream().limit(12).toList());
+        var runs = investigations.history(id);
+        model.addAttribute("runs", runs);
+        model.addAttribute("latest", run == null || (!runs.isEmpty() && run.equals(runs.getFirst())));
+        model.addAttribute("investigation", investigations.view(id, run));
+        model.addAttribute("seededCase", DemoService.isDemo(alert.getTransaction()));
         return "alert-detail";
     }
 
-    @PostMapping("/{id}/status")
-    public String updateStatus(
-            @PathVariable Long id,
-            @RequestParam AlertStatus status,
-            @RequestParam(required = false) String investigatorNote
-    ) {
-        Alert alert = alertRepository.findById(id)
-                .orElseThrow(() -> new IllegalArgumentException("Alert not found: " + id));
+    @PostMapping("/alerts/{id}/assignment")
+    public String assign(@PathVariable long id, @RequestParam boolean release, Principal principal) {
+        alertService.claim(id, principal.getName(), release);
+        return redirect(id);
+    }
 
-        alert.setStatus(status);
-        alert.setInvestigatorNote(investigatorNote);
-        alertRepository.save(alert);
+    @PostMapping("/demo")
+    public String startDemo() {
+        return redirect(demo.submit());
+    }
 
+    @PostMapping("/alerts/{id}/investigations")
+    public String investigate(@PathVariable long id, Principal principal) {
+        investigations.enqueue(id, principal.getName());
+        return redirect(id);
+    }
+
+    @GetMapping("/alerts/{id}/replay-fixture")
+    @ResponseBody
+    public DemoService.Replay replayFixture(@PathVariable long id) {
+        return demo.export(id);
+    }
+
+    @PostMapping("/alerts/{id}/status")
+    public String updateStatus(@PathVariable Long id, @RequestParam AlertStatus status,
+                               @RequestParam(required = false) String investigatorNote,
+                               @RequestParam(required = false) Long investigationRunId,
+                               @RequestParam(required = false) String draftDisposition,
+                               Principal principal) {
+        alertService.updateStatus(id, status, investigatorNote, principal.getName(), investigationRunId, draftDisposition);
+        return redirect(id);
+    }
+
+    private String redirect(long id) {
         return "redirect:/alerts/" + id;
     }
 }

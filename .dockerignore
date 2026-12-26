@@ -1,0 +1,9 @@
+*
+!Dockerfile
+!pom.xml
+!src/
+!src/**
+!docs/
+!docs/evaluation/
+!docs/evaluation/results.json
+!docs/evaluation/precision-recall.png

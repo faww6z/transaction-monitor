@@ -1,185 +1,76 @@
-<img width="1920" height="991" alt="image" src="https://github.com/user-attachments/assets/4f7b9022-fb99-46ad-a675-4c08fda8f84a" />
+# Transaction Monitor
 
+A synthetic financial crime investigation lab. Submit a payment, inspect why the detector flagged it, review an evidence-linked AI draft, and record the analyst’s decision. The decision, actor, rationale, and any use of the AI draft appear in the audit trail.
 
-<img width="1920" height="993" alt="image" src="https://github.com/user-attachments/assets/5fa09319-9dae-4fcf-9579-ce4c2e17bd90" />
+[Try the two-minute public replay](https://faww6z.github.io/transaction-monitor/) · [Technical walkthrough](docs/portfolio.md) · [Detection benchmark](docs/evaluation/README.md)
 
+![Public replay showing account history and the flagged payment](docs/screenshots/public-evidence.png)
 
-```markdown
-# Transaction Monitoring & Risk Scoring System
+[Local investigation screenshot](docs/screenshots/local-investigation.png) · [Mobile replay screenshot](docs/screenshots/public-mobile.png)
 
-This project is a backend-focused transaction monitoring system inspired by 
-real-world financial risk and fraud detection workflows.
+The public replay uses the same synthetic case and saved report as the live local demo. Public visitor decisions stay in the browser session. The local application runs the detector, calls Ollama, and saves analyst actions to PostgreSQL.
 
-It allows financial transactions to be ingested through an API, 
-evaluates them using rule-based risk logic, and generates alerts for high-risk activity.
-A simple web interface is provided to review and manage those alerts.
+## Run the live local demo
 
-The entire system is containerized with Docker and deployed on AWS EC2.
+Install Docker and Ollama. On an Apple Silicon Mac, run Ollama natively to use Metal. The demo uses `qwen3:1.7b`, a compact quantized model. [Ollama for macOS](https://docs.ollama.com/macos) · [Model card and licence](https://ollama.com/library/qwen3:1.7b)
 
----
+1. Start Ollama and pull the model.
 
-## What This Project Does 
+   ```sh
+   ollama pull qwen3:1.7b
+   ```
 
-1. A transaction is submitted to the system (amount, type, balances, etc.)
-2. The system analyzes the transaction using predefined risk rules
-3. A risk score is calculated
-4. High-risk transactions automatically generate alerts
-5. Alerts can be reviewed and updated through a web interface
-6. All data is stored in a PostgreSQL database
+2. Copy [.env.example](.env.example) to `.env`. Fill in distinct local passwords for the database, analyst, and ingestion roles. The example includes the Docker Desktop host gateway for Ollama.
 
----
+3. Start the application and fresh demo database.
 
-## Features
+   ```sh
+   docker compose up --build -d
+   ```
 
-- REST API for ingesting transactions
-- Rule-based risk scoring logic
-- Automatic alert creation for high-risk transactions
-- Web UI to review and manage alerts
-- Persistent data storage using PostgreSQL
-- Fully containerized with Docker
-- Deployed on AWS EC2
-- Database runs in a private container network
+4. Open [localhost:8080](http://localhost:8080), sign in as `analyst`, and choose **Run seeded demo case**. Inspect the points and transaction history, select **Run live investigation**, and use **Check status** to refresh. Review the draft and citations, then record a disposition and rationale.
 
----
+For macOS installations where the container cannot reach local Ollama, run the database in Docker and Java on the host. This keeps Ollama on its localhost address. Use JDK 21 and the same credentials set in `.env`.
 
-## Tools & Technologies Used
-
-### Backend
-- Java 21
-- Spring Boot (Web, Data JPA, Validation)
-- Hibernate / JPA
-
-### Database
-- PostgreSQL 16
-
-### Frontend
-- Thymeleaf (Spring MVC templates)
-
-### DevOps / Infrastructure
-- Docker
-- Docker Compose
-- AWS EC2 (Ubuntu)
-- Linux / SSH
-
----
-
-## System Architecture
-
-
-
-Client (Browser / API Client)
-|
-v
-Spring Boot Application
-(API + Web UI)
-|
-v
-PostgreSQL Database
-(private Docker network)
-```
-````
-
-- The application is publicly accessible via HTTP
-- PostgreSQL is not exposed to the internet
-- All database access goes through the backend service layer
-
----
-
-## API Usage Example
-
-### Create a Transaction
-
-```bash
-curl -X POST http://<EC2-IP>/api/transactions \
-  -H "Content-Type: application/json" \
-  -d '{
-    "type": "CASH_OUT",
-    "amount": 15000,
-    "oldBalanceOrig": 20000,
-    "newBalanceOrig": 3000,
-    "oldBalanceDest": 100,
-    "newBalanceDest": 15100
-  }'
-````
-
-### Example Response
-
-```json
-{
-  "transactionId": 1,
-  "riskScoreId": 1,
-  "score": 100,
-  "riskLevel": "HIGH",
-  "triggeredRules": "AMOUNT_HIGH,TYPE_RISKY,BALANCE_MISMATCH"
-}
+```sh
+docker compose -f docker-compose.yml -f compose.host.yml up -d db
+export SPRING_DATASOURCE_PASSWORD='your-local-db-password'
+export APP_SECURITY_PASSWORD='your-local-analyst-password'
+export APP_INGEST_PASSWORD='your-local-ingest-password'
+export OLLAMA_BASE_URL='http://127.0.0.1:11434'
+./mvnw spring-boot:run
 ```
 
----
+On Linux, set `OLLAMA_BASE_URL` to the endpoint reachable from the application container or use the host-Java setup. For the optional host database port, set `MONITOR_DB_PORT` and the matching `SPRING_DATASOURCE_URL`.
 
-## Web Interface
+## Review workflow
 
-The project includes a simple web UI for managing alerts:
+The dashboard links to a priority queue, account and transaction search, searchable audit events and the validation and holdout results. Analysts can claim or release cases and reopen earlier reports from investigation history. Assignment records ownership in this single-analyst demo. It does not grant access rights. Each terminal decision needs a rationale.
 
-```
-http://3.22.168.243/alerts
-```
+Starting the demo reuses an active case. After closure it creates a new isolated account and retains previous decisions. The ingestion API excludes the internal colon-delimited identifiers. Export checks every seed transaction before returning a fixture. Use a fresh synthetic database. Previous unscoped demo records cannot be exported.
 
-From the UI, alerts can be:
+Local startup requires database, analyst and ingestion passwords. Only test resources include fixture credentials. The dashboard reads the packaged benchmark snapshot. Regenerate the results and chart before rebuilding to update it.
 
-* Viewed
-* Reviewed
-* Marked as resolved or false positives
+## What the detector and agent do
 
----
+- **Detection.** Java evaluates existing amount, type, and balance rules plus account-relative payment size and velocity. PostgreSQL records the score, detector version and factor details. The signal uses only transaction history that was already available at scoring time.
+- **AI investigation.** Spring AI sends a bounded tool-selection schema to Ollama. The model selects evidence reads, the application binds each call to its alert, and the model chooses observed evidence, guidance citations and a recommendation. The report renders the observed facts directly from the cited evidence. Evidence includes a versioned set of three FINTRAC source notes filtered by rule and account context. This is a curated reference set with no live regulatory updates.
+- **Human control.** Analysts can escalate or dismiss with a rationale and optionally accept or reject the draft recommendation. The model cannot make a disposition. Model errors leave all manual review controls available.
 
-## How to Run Locally
+[Architecture and database schema](docs/architecture.md) · [API reference](docs/api.md) · [OpenAPI spec](docs/openapi.yaml)
 
-### Prerequisites
+## Test and reproduce
 
-* Docker
-* Docker Compose
+With a fresh local PostgreSQL database and its credentials exported as above, run:
 
-### Steps
-
-1. Clone the repository
-
-```bash
-git clone <repo-url>
-cd transaction-monitor
+```sh
+./mvnw verify
+./mvnw -Dtest=SyntheticEvaluationTest -Devaluation.output=docs/evaluation test
+python3 scripts/verify_live.py --url http://127.0.0.1:8080
 ```
 
-2. Start the application
+The Maven suite checks PostgreSQL migrations, existing rules, event-time eligibility, ingestion retries, audit consistency and evidence validation. The live smoke test verifies role boundaries, the seeded case and Ollama’s output. To export a new **synthetic** replay fixture from a test database, add `--fixture site/case.json`. Add `--decision` to exercise a simulated escalation. Serve `site/` over HTTP to preview the static replay.
 
-```bash
-docker compose up --build
-```
+## Limits
 
-3. Open the application
-
-```
-http://localhost
-```
-
----
-
-## Deployment Notes
-
-* The application was deployed on AWS EC2 using Docker Compose
-* PostgreSQL runs in a private container network and is not publicly accessible
-* The live instance may not always be running to manage cloud costs
-
----
-
-## Possible Future Improvements
-
-* Authentication and role-based access
-* Configurable risk rules
-* Metrics and monitoring
-* HTTPS with custom domain
-* Automated testing
-
----
-
-## Author
-
-Fawwaz Ibrahim
+This is an educational prototype. Scores indicate review priority. The detection experiment uses simulated labels and does not estimate real-world fraud rates, regulatory compliance or operational savings. The local version has a single review workspace and one investigation worker. The public site performs no live scoring or inference. See the [evaluation notes](docs/evaluation/README.md) and [portfolio materials](docs/portfolio.md) for limitations and next steps.

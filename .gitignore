@@ -31,3 +31,7 @@ build/
 
 ### VS Code ###
 .vscode/
+
+# Local Docker and analyst credentials
+.env
+.env.local

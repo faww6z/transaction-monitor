@@ -1,12 +1,28 @@
 server:
   port: 8080
+  address: ${BIND_ADDRESS:127.0.0.1}
 
 spring:
   datasource:
     url: jdbc:postgresql://localhost:5432/txn_monitor
     username: appuser
-    password: apppass
+    password: ${SPRING_DATASOURCE_PASSWORD}
   jpa:
     hibernate:
-      ddl-auto: update
+      # Flyway owns the schema now. Hibernate must not create or alter tables.
+      ddl-auto: none
     open-in-view: false
+  flyway:
+    enabled: true
+
+# Supply credentials through the environment.
+# Override in real deployments via APP_SECURITY_USERNAME / APP_SECURITY_PASSWORD.
+app:
+  investigation:
+    base-url: ${OLLAMA_BASE_URL:http://127.0.0.1:11434}
+    model: ${OLLAMA_MODEL:qwen3:1.7b}
+  security:
+    username: analyst
+    password: ${APP_SECURITY_PASSWORD}
+    ingest-username: ${APP_INGEST_USERNAME:ingest}
+    ingest-password: ${APP_INGEST_PASSWORD}
