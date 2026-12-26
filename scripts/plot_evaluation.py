@@ -15,6 +15,7 @@ METHODS = (
     ("rules", "Existing rules", "#657494", "--"),
     ("standard", "Standard deviation", "#2a756b", "-."),
     ("robust", "Robust statistics", "#8a4719", ":"),
+    ("isolation", "Isolation Forest", "#983b83", "--"),
     ("hybrid", "Rules + robust", "#234fc7", "-"),
 )
 

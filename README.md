@@ -43,10 +43,18 @@ export OLLAMA_BASE_URL='http://127.0.0.1:11434'
 
 On Linux, set `OLLAMA_BASE_URL` to the endpoint reachable from the application container or use the host-Java setup. For the optional host database port, set `MONITOR_DB_PORT` and the matching `SPRING_DATASOURCE_URL`.
 
+## Review workflow
+
+The dashboard links to a priority queue, account and transaction search, searchable audit events and the validation and holdout results. Analysts can claim or release cases and reopen earlier reports from investigation history. Assignment records ownership in this single-analyst demo. It does not grant access rights. Each terminal decision needs a rationale.
+
+Starting the demo reuses an active case. After closure it creates a new isolated account and retains previous decisions. The ingestion API excludes the internal colon-delimited identifiers. Export checks every seed transaction before returning a fixture. Use a fresh synthetic database. Previous unscoped demo records cannot be exported.
+
+Local startup requires database, analyst and ingestion passwords. Only test resources include fixture credentials. The dashboard reads the packaged benchmark snapshot. Regenerate the results and chart before rebuilding to update it.
+
 ## What the detector and agent do
 
 - **Detection.** Java evaluates existing amount, type, and balance rules plus account-relative payment size and velocity. PostgreSQL records the score, detector version and factor details. The signal uses only transaction history that was already available at scoring time.
-- **AI investigation.** Spring AI sends a bounded tool-selection schema to Ollama. The model selects evidence reads, the application binds each call to its alert, and the model chooses observed evidence, guidance citations and a recommendation. The report renders the observed facts directly from the cited evidence. Evidence includes a small, versioned set of FINTRAC source notes.
+- **AI investigation.** Spring AI sends a bounded tool-selection schema to Ollama. The model selects evidence reads, the application binds each call to its alert, and the model chooses observed evidence, guidance citations and a recommendation. The report renders the observed facts directly from the cited evidence. Evidence includes a versioned set of three FINTRAC source notes filtered by rule and account context. This is a curated reference set with no live regulatory updates.
 - **Human control.** Analysts can escalate or dismiss with a rationale and optionally accept or reject the draft recommendation. The model cannot make a disposition. Model errors leave all manual review controls available.
 
 [Architecture and database schema](docs/architecture.md) · [API reference](docs/api.md) · [OpenAPI spec](docs/openapi.yaml)

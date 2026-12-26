@@ -62,6 +62,9 @@ public class SecurityConfig {
             @Value("${app.security.ingest-username}") String ingestUsername,
             @Value("${app.security.ingest-password}") String ingestPassword,
             PasswordEncoder encoder) {
+        if (password.isBlank() || ingestPassword.isBlank()) {
+            throw new IllegalArgumentException("Analyst and ingestion passwords are required");
+        }
         UserDetails analyst = User.withUsername(username)
                 .password(encoder.encode(password))
                 .roles("ANALYST")

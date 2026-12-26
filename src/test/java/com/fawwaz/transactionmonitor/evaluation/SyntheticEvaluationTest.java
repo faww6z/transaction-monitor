@@ -33,11 +33,11 @@ class SyntheticEvaluationTest {
     private static final double REVIEW_RATE = 0.05;
 
     enum Method {
-        RULES, STANDARD, ROBUST, HYBRID
+        RULES, STANDARD, ROBUST, HYBRID, ISOLATION
     }
 
     record Example(Transaction transaction, boolean positive, int day, String scenario) {}
-    record Score(Example example, int rules, int standard, int robust, int hybrid, long ruleNs, long combinedNs) {}
+    record Score(Example example, int rules, int standard, int robust, int hybrid, int isolation, long ruleNs, long combinedNs) {}
     record Metrics(int reviewed, int tp, int fp, int tn, int fn, double precision, double recall, double f1,
                    double falsePositiveRate, double averagePrecision, double alertsPerThousand) {}
 
@@ -51,6 +51,8 @@ class SyntheticEvaluationTest {
         var holdoutResults = metrics(holdout, REVIEW_RATE);
         var deployed = thresholdMetrics(holdout, 40);
 
+        assertTrue(holdoutResults.get(Method.ISOLATION).tp() == 13);
+        assertTrue(holdout.stream().allMatch(row -> row.isolation() > 0));
         assertTrue(validation.stream().anyMatch(s -> s.example().positive()));
         assertTrue(holdout.stream().anyMatch(s -> s.example().positive()));
         assertTrue(holdoutResults.values().stream().map(Metrics::reviewed).distinct().count() == 1);
@@ -71,11 +73,11 @@ class SyntheticEvaluationTest {
                 Map.entry("holdoutCombinedScoringMicros", latency(holdout, false)));
         new ObjectMapper().writerWithDefaultPrettyPrinter().writeValue(path.resolve("results.json").toFile(), results);
         try (var csv = Files.newBufferedWriter(path.resolve("holdout-scores.csv"))) {
-            csv.write("event_time,scenario,label,rules,standard,robust,hybrid\n");
+            csv.write("event_time,scenario,label,rules,standard,robust,hybrid,isolation\n");
             for (Score s : holdout) {
                 csv.write(String.join(",", s.example().transaction().getOccurredAt().toString(), s.example().scenario(),
                         s.example().positive() ? "1" : "0", String.valueOf(s.rules()), String.valueOf(s.standard()),
-                        String.valueOf(s.robust()), String.valueOf(s.hybrid())) + "\n");
+                        String.valueOf(s.robust()), String.valueOf(s.hybrid()), String.valueOf(s.isolation())) + "\n");
             }
         }
     }
@@ -133,6 +135,8 @@ class SyntheticEvaluationTest {
         var detector = new BehavioralDetector();
         Map<String, List<Transaction>> histories = new HashMap<>();
         List<Score> scores = new ArrayList<>();
+        var training = new ArrayList<double[]>();
+        IsolationForest forest = null;
         for (Example example : examples) {
             var transaction = example.transaction();
             var history = histories.computeIfAbsent(transaction.getAccountId(), ignored -> new ArrayList<>());
@@ -144,8 +148,16 @@ class SyntheticEvaluationTest {
                     .limit(BehavioralDetector.HISTORY_LIMIT).toList();
             var statistics = detector.evaluate(transaction, earlier);
             int combined = BehavioralDetector.hybridScore(rule, statistics.score());
+            long combinedNs = System.nanoTime() - start;
+            double amount = transaction.getAmount().doubleValue();
+            double typical = earlier.stream().mapToDouble(t -> t.getAmount().doubleValue()).average().orElse(amount);
+            long recent = earlier.stream().filter(t -> !t.getOccurredAt().isBefore(
+                    transaction.getOccurredAt().minusSeconds(86400))).count();
+            double[] features = {Math.log1p(amount), amount / Math.max(1, typical), recent, rule};
+            if (example.day() < VALIDATION_DAY) training.add(features);
+            else if (forest == null) forest = new IsolationForest(training, SEED);
             scores.add(new Score(example, rule, statistics.standardScore(), statistics.score(), combined,
-                    afterRules - start, System.nanoTime() - start));
+                    forest == null ? 0 : forest.rank(features), afterRules - start, combinedNs));
             history.add(transaction);
         }
         return scores;
@@ -164,6 +176,7 @@ class SyntheticEvaluationTest {
         var results = new EnumMap<Method, Metrics>(Method.class);
         for (Method method : Method.values()) {
             var ordered = ordered(scores, method);
+            if (method == Method.ISOLATION) continue; // No deployed threshold for the offline ranker.
             int reviewed = (int) ordered.stream().filter(row -> value(method).applyAsInt(row) >= threshold).count();
             results.put(method, evaluate(ordered, reviewed, method));
         }
@@ -181,6 +194,7 @@ class SyntheticEvaluationTest {
             case STANDARD -> Score::standard;
             case ROBUST -> Score::robust;
             case HYBRID -> Score::hybrid;
+            case ISOLATION -> Score::isolation;
         };
     }
 

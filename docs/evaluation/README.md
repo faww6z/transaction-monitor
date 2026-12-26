@@ -17,9 +17,12 @@ The review budget is 5% of each period, rounded down. For tied priorities, earli
 | Existing rules | 5 | 29 | 635 | 18 | 14.7% | 21.7% | 0.175 | 4.37% | 0.246 |
 | Mean, standard deviation and velocity | 15 | 19 | 645 | 8 | 44.1% | 65.2% | 0.526 | 2.86% | 0.405 |
 | Median, median absolute deviation and velocity | 16 | 18 | 646 | 7 | 47.1% | 69.6% | 0.561 | 2.71% | 0.467 |
+| Isolation Forest | 13 | 21 | 643 | 10 | 38.2% | 56.5% | 0.456 | 3.16% | 0.501 |
 | Rules plus robust statistics | 16 | 18 | 646 | 7 | 47.1% | 69.6% | 0.561 | 2.71% | 0.500 |
 
 Each method gets 34 reviews in the table, or about 49.5 per 1,000 transactions. At the application’s fixed threshold of 40, the hybrid would surface 28 alerts and 14 labelled anomalies. The rules baseline would surface 7 alerts and 5 labelled anomalies. The fixed threshold comparison therefore represents different analyst workloads. The hybrid matched robust statistics at the shared budget and improved overall ranking on this holdout.
+
+The offline Isolation Forest fits 100 trees on samples of 256 records from days 0–41. Features are log amount, amount relative to prior mean, 24-hour activity count and rule score. The model stays frozen for validation and holdout. Shorter isolation paths rank higher. CSV ranks are scaled by one million for sorting and have no deployed cutoff. The forest found fewer labels at the shared budget despite similar average precision. The live application retains the explainable hybrid detector.
 
 Latency in `results.json` reports median and p95 feature/scoring time in a local Java process. It includes in-memory history selection for the combined path. Database, HTTP and Ollama time are measured separately. None of these timings are production capacity estimates.
 

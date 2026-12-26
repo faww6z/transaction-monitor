@@ -29,6 +29,11 @@ public class Alert {
 
     private Instant createdAt = Instant.now();
 
+    private String assignee;
+
+    public String getAssignee() { return assignee; }
+    public void setAssignee(String assignee) { this.assignee = assignee; }
+
     public Alert() {}
 
     public Long getId() { return id; }

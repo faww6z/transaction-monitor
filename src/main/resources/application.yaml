@@ -6,7 +6,7 @@ spring:
   datasource:
     url: jdbc:postgresql://localhost:5432/txn_monitor
     username: appuser
-    password: apppass
+    password: ${SPRING_DATASOURCE_PASSWORD}
   jpa:
     hibernate:
       # Flyway owns the schema now. Hibernate must not create or alter tables.
@@ -15,7 +15,7 @@ spring:
   flyway:
     enabled: true
 
-# Demo credentials for the analyst login and the ingest API.
+# Supply credentials through the environment.
 # Override in real deployments via APP_SECURITY_USERNAME / APP_SECURITY_PASSWORD.
 app:
   investigation:
@@ -23,6 +23,6 @@ app:
     model: ${OLLAMA_MODEL:qwen3:1.7b}
   security:
     username: analyst
-    password: analyst
+    password: ${APP_SECURITY_PASSWORD}
     ingest-username: ${APP_INGEST_USERNAME:ingest}
-    ingest-password: ${APP_INGEST_PASSWORD:demo-ingest-local}
+    ingest-password: ${APP_INGEST_PASSWORD}

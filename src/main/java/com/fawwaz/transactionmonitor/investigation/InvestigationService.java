@@ -33,13 +33,26 @@ public class InvestigationService {
         this.model = model;
     }
 
+    @org.springframework.transaction.annotation.Transactional
     public long enqueue(long alertId, String actor) {
-        alerts.getAlert(alertId);
+        alerts.lockActive(alertId);
         return store.enqueue(alertId, actor, model);
     }
 
     public View latest(long alertId) {
-        return store.latest(alertId).map(run -> {
+        return view(alertId, null);
+    }
+
+    public List<Long> history(long alertId) {
+        return store.history(alertId);
+    }
+
+    public View view(long alertId, Long runId) {
+        var selected = runId == null ? store.latest(alertId) : store.find(alertId, runId);
+        if (runId != null && selected.isEmpty()) {
+            throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.NOT_FOUND);
+        }
+        return selected.map(run -> {
             var report = run.complete() ? json.readValue(run.reportJson(), InvestigationReport.class) : null;
             List<EvidenceTools.Item> evidence = run.complete()
                     ? json.readValue(run.evidenceJson(), new TypeReference<>() {}) : List.of();
