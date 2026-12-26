@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Transaction Monitor</title>
+    <link rel="stylesheet" href="/styles/workspace.css">
+</head>
+<body class="login">
+<main class="panel"><a class="brand" href="/"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M3 20 11 5M5 28 18 4M13 28 25 6M21 28 29 13"/></svg>Monitor</a>
+    <h1>Analyst sign in</h1>
+    <p th:if="${param.error}" role="alert">Check your username and password.</p>
+    <p th:if="${param.logout}">You have signed out.</p>
+    <form method="post" th:action="@{/login}">
+        <label>Username<input name="username" autocomplete="username" required></label>
+        <label>Password<input type="password" name="password" autocomplete="current-password" required></label>
+        <button>Sign in</button>
+    </form>
+</main></body></html>

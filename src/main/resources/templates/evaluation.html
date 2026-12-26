@@ -7,17 +7,23 @@
     <link rel="stylesheet" href="/styles/workspace.css">
 </head>
 <body>
-<header class="site"><div class="wrap">
-    <a href="/">Dashboard</a><a href="/alerts">Alerts</a><a href="/transactions">Transactions</a>
-    <a href="/audit">Audit</a><a href="/evaluation">Model evaluation</a>
-</div></header>
-<main class="wrap">
+<div th:replace="~{shell :: nav('model')}"></div>
+<main id="main" class="wrap">
+
     <h1>Model evaluation</h1>
-    <p class="row"><a href="/evaluation">Holdout</a><a href="/evaluation?period=validation">Validation</a></p>
+    <div class="tabs periods">
+        <a href="/evaluation" th:classappend="${period == 'holdout' ? 'active' : ''}">Holdout</a>
+        <a href="/evaluation?period=validation" th:classappend="${period == 'validation' ? 'active' : ''}">Validation</a>
+    </div>
     <section class="panel">
-        <h2 th:text="|${period} · ${count} synthetic transactions|"></h2>
+        <h2 th:text="|${#strings.capitalize(period)} · ${count} synthetic transactions|"></h2>
         <p>Each detector gets the same review budget of 5%, rounded down. Metrics range from 0 to 1.</p>
-        <div class="table-wrap"><table>
+        <div class="compare" th:each="entry : ${metrics}">
+            <strong th:text="${entry.key == 'ISOLATION' ? 'Isolation Forest' : #strings.capitalize(#strings.toLowerCase(entry.key))}"></strong>
+            <meter min="0" max="1" th:value="${entry.value.recall}" aria-label="Recall"></meter>
+            <span th:text="|${#numbers.formatDecimal(entry.value.recall * 100,1,1)}% recall|"></span>
+        </div>
+        <div class="table-wrap"><table class="data">
             <thead><tr><th>Detector</th><th>Reviews</th><th>TP</th><th>FP</th><th>TN</th><th>FN</th>
                 <th>Precision</th><th>Recall</th><th>F1</th><th>False positive rate</th><th>Average precision</th></tr></thead>
             <tbody><tr th:each="entry : ${metrics}" th:with="m=${entry.value}">
@@ -30,7 +36,7 @@
         </table></div>
         <p>Hybrid combines rules and robust statistics. Isolation Forest is an offline comparison trained on the first 42 days.
             These results describe the seeded simulation only. Live decisions remain with the analyst.</p>
-        <img th:if="${period == 'holdout'}" style="width:100%" src="/benchmarks/precision-recall.png" alt="Holdout precision and recall by detector">
+        <a href="/benchmarks/precision-recall.png"><img th:if="${period == 'holdout'}" style="width:100%" src="/benchmarks/precision-recall.png" alt="Holdout precision and recall by detector"></a>
     </section>
 </main>
 </body>

@@ -7,35 +7,31 @@
     <link rel="stylesheet" th:href="@{/styles/workspace.css}">
 </head>
 <body>
-<header class="site">
-    <div class="wrap">
-        <strong>Transaction Monitor</strong>
-        <nav aria-label="Main">
-            <a th:href="@{/}">Overview</a>
-            <a th:href="@{/alerts}">Alert queue</a>
-            <form th:action="@{/logout}" method="post"><button>Sign out</button></form>
-        </nav>
-    </div>
-</header>
-<main class="wrap">
-    <p class="muted">Investigation workspace · <span sec:authentication="name">Analyst</span></p>
-    <h1 th:text="|Alert ${alert.id}|">Alert</h1>
-    <p>Review transaction evidence and record the analyst’s decision.</p>
+<div th:replace="~{shell :: nav('alert')}"></div>
+<main id="main" class="wrap">
+
+    <a class="back" href="/alerts">← Alert queue</a>
+    <h1 th:text="|Alert #${alert.id}|"></h1>
     <div class="meta">
         <span class="pill" th:text="${alert.status}">OPEN</span>
-        <span class="pill" th:text="|${alert.riskScore.riskLevel} priority · ${alert.riskScore.score}/100|">Priority</span>
+        <span class="risk" th:classappend="${#strings.toLowerCase(alert.riskScore.riskLevel.name())}" th:text="|${alert.riskScore.riskLevel} priority · ${alert.riskScore.score}/100|">Priority</span>
         <span class="pill" th:if="${seededCase and latest}">Seeded demo case</span>
     </div>
     <div class="grid">
         <div>
             <section class="panel">
                 <h2>Transaction</h2>
+                <div class="transfer">
+                    <strong class="identifier" th:text="${alert.transaction.accountId ?: 'Unknown'}"></strong>
+                    <div><b th:text="${#numbers.formatDecimal(alert.transaction.amount,1,'COMMA',2,'POINT')}"></b><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></div>
+                    <strong class="identifier" th:text="${alert.transaction.counterpartyId ?: 'Unknown'}"></strong>
+                </div>
                 <dl class="facts">
-                    <dt>Account</dt><dd th:text="${alert.transaction.accountId ?: 'Unavailable'}">Account</dd>
+                    <dt>Account</dt><dd><a th:if="${alert.transaction.accountId}" th:href="@{/transactions(q=${alert.transaction.accountId})}" th:text="${alert.transaction.accountId}"></a><span th:unless="${alert.transaction.accountId}">Unavailable</span></dd>
                     <dt>Counterparty</dt><dd th:text="${alert.transaction.counterpartyId ?: 'Unavailable'}">Counterparty</dd>
-                    <dt>Amount</dt><dd th:text="${alert.transaction.amount}">100</dd>
+
                     <dt>Type</dt><dd th:text="${alert.transaction.type}">PAYMENT</dd>
-                    <dt>Event time</dt><dd th:text="${alert.transaction.occurredAt ?: alert.transaction.createdAt}">Time</dd>
+                    <dt>Event time</dt><dd th:text="${#temporals.format(alert.transaction.occurredAt ?: alert.transaction.createdAt, 'dd MMM yyyy, HH:mm','UTC')} + ' UTC'"></dd>
                 </dl>
                 <details>
                     <summary>Submitted balances</summary>
@@ -64,12 +60,17 @@
             </section>
             <section class="panel">
                 <h2>Prior account activity</h2>
+                <div th:unless="${history.isEmpty()}" class="activity">
+                    <span th:each="item : ${history}" th:attr="data-value=${item.amount},data-time=${item.occurredAt}"></span>
+                    <b th:attr="data-value=${alert.transaction.amount},data-time=${alert.transaction.occurredAt}"></b>
+                </div>
                 <p class="muted" th:if="${history.isEmpty()}">No account history was available when this transaction was scored.</p>
+                <p class="muted" th:unless="${history.isEmpty()}">Prior payments in green · Current transaction in amber</p>
                 <div class="table-wrap" th:unless="${history.isEmpty()}">
                     <table>
-                        <thead><tr><th>Event time</th><th>Type</th><th>Amount</th></tr></thead>
+                        <thead><tr><th>Event time · UTC</th><th>Type</th><th>Amount</th></tr></thead>
                         <tbody><tr th:each="item : ${history}">
-                            <td th:text="${item.occurredAt}"></td><td th:text="${item.type}"></td>
+                            <td th:text="${#temporals.format(item.occurredAt, 'dd MMM, HH:mm','UTC')}"></td><td th:text="${item.type}"></td>
                             <td th:text="${item.amount}"></td>
                         </tr></tbody>
                     </table>
@@ -78,7 +79,7 @@
         </div>
         <div>
             <section class="panel">
-                <h2>AI investigation</h2>
+                <h2><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M10 3Q10 12 2 12Q10 12 10 21Q10 12 18 12Q10 12 10 3 M19 2v6M16 5h6"/></svg> AI investigation</h2>
                 <details th:unless="${runs.isEmpty()}">
                     <summary>Investigation history</summary>
                     <p th:each="number : ${runs}"><a th:href="@{/alerts/{id}(id=${alert.id},run=${number})}"
@@ -92,7 +93,7 @@
                 </form>
                 <div th:if="${investigation != null}">
                     <p class="muted" th:text="|${investigation.run.status} · ${investigation.run.model} · run ${investigation.run.id}|"></p>
-                    <a th:if="${investigation.run.active()}" th:href="@{/alerts/{id}(id=${alert.id})}">Check status</a>
+                    <a class="pending" th:if="${investigation.run.active()}" th:href="@{/alerts/{id}(id=${alert.id})}">Check status</a>
                     <p class="notice" th:if="${investigation.run.failureMessage}" th:text="${investigation.run.failureMessage}"></p>
                     <div th:if="${investigation.report != null}">
                         <h3>Observed evidence</h3>
@@ -120,7 +121,7 @@
                             <a th:href="@{/alerts/{id}/replay-fixture(id=${alert.id})}">Export synthetic replay fixture</a>
                         </p>
                     </div>
-                    <details th:unless="${investigation.events.isEmpty()}">
+                    <details class="tools" th:open="${investigation.run.active()}" th:unless="${investigation.events.isEmpty()}">
                         <summary>Tool calls</summary>
                         <ul>
                             <li th:each="item : ${investigation.events}"
@@ -133,7 +134,7 @@
                 <h2>Analyst review</h2>
                 <p th:text="|Owner · ${alert.assignee ?: 'Unassigned'}|"></p>
                 <form th:unless="${statuses.isEmpty()}" th:action="@{/alerts/{id}/assignment(id=${alert.id})}" method="post">
-                    <button name="release" th:value="${alert.assignee != null}"
+                    <button class="secondary" name="release" th:value="${alert.assignee != null}"
                         th:text="${alert.assignee == null ? 'Claim case' : 'Release case'}"></button>
                 </form>
                 <p class="muted" th:if="${statuses.isEmpty()}">A disposition has been recorded for this alert.</p>

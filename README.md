@@ -4,7 +4,7 @@ A synthetic financial crime investigation lab. Submit a payment, inspect why the
 
 [Try the two-minute public replay](https://faww6z.github.io/transaction-monitor/) · [Technical walkthrough](docs/portfolio.md) · [Detection benchmark](docs/evaluation/README.md)
 
-![Public replay showing account history and the flagged payment](docs/screenshots/public-evidence.png)
+![Local analyst overview with interactive transaction and risk charts](docs/screenshots/overview.png)
 
 [Local investigation screenshot](docs/screenshots/local-investigation.png) · [Mobile replay screenshot](docs/screenshots/public-mobile.png)
 
@@ -28,7 +28,7 @@ Install Docker and Ollama. On an Apple Silicon Mac, run Ollama natively to use M
    docker compose up --build -d
    ```
 
-4. Open [localhost:8080](http://localhost:8080), sign in as `analyst`, and choose **Run seeded demo case**. Inspect the points and transaction history, select **Run live investigation**, and use **Check status** to refresh. Review the draft and citations, then record a disposition and rationale.
+4. Open [localhost:8080](http://localhost:8080), sign in as `analyst`, and choose **Run demo case**. Inspect the points and transaction history, select **Run live investigation**, and watch the investigation panel refresh automatically. Review the draft and citations, then record a disposition and rationale.
 
 For macOS installations where the container cannot reach local Ollama, run the database in Docker and Java on the host. This keeps Ollama on its localhost address. Use JDK 21 and the same credentials set in `.env`.
 
@@ -44,6 +44,8 @@ export OLLAMA_BASE_URL='http://127.0.0.1:11434'
 On Linux, set `OLLAMA_BASE_URL` to the endpoint reachable from the application container or use the host-Java setup. For the optional host database port, set `MONITOR_DB_PORT` and the matching `SPRING_DATASOURCE_URL`.
 
 ## Review workflow
+
+**Load sample data** adds a one-time synthetic month to the local database. The chart can end on either the latest recorded event date or the end of the sample period. Toggle series or change the date range to inspect activity. Use Cmd/Ctrl + K for transaction search.
 
 The dashboard links to a priority queue, account and transaction search, searchable audit events and the validation and holdout results. Analysts can claim or release cases and reopen earlier reports from investigation history. Assignment records ownership in this single-analyst demo. It does not grant access rights. Each terminal decision needs a rationale.
 

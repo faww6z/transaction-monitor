@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<body>
+<div th:fragment="nav(active)">
+    <script defer src="/styles/workspace.js"></script>
+    <a class="skip" href="#main">Skip navigation</a>
+    <aside id="rail">
+        <a class="brand" href="/"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M3 20 11 5M5 28 18 4M13 28 25 6M21 28 29 13"/></svg>Monitor</a>
+        <nav><small>Workspace</small><a href="/" th:attr="aria-current=${active == 'home' ? 'page' : null}"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z"/></svg>Overview</a>
+<a href="/alerts" th:attr="aria-current=${active == 'alert' ? 'page' : null}"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3 2 20h20Z M12 9v4m0 3v.2"/></svg>Alert queue</a>
+<a href="/transactions" th:attr="aria-current=${active == 'tx' ? 'page' : null}"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 7h17l-4-4M21 17H4l4 4"/></svg>Transactions</a>
+<small>Governance</small><a href="/audit" th:attr="aria-current=${active == 'audit' ? 'page' : null}"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 11a9 9 0 1 1 2 7 M3 5v6h6 M12 7v6l3 2"/></svg>Audit trail</a>
+<a href="/evaluation" th:attr="aria-current=${active == 'model' ? 'page' : null}"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 20V10m5 10V4m6 16v-7m5 7V7"/></svg>Model evaluation</a>
+</nav>
+        <div class="identity"><b class="avatar">A</b><div><strong sec:authentication="name">Analyst</strong><br>Risk analyst</div>
+            <form th:action="@{/logout}" method="post"><button class="plain" aria-label="Sign out" title="Sign out"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M10 4H4v16h6 M9 12h12m-5-5 5 5-5 5"/></svg></button></form>
+        </div>
+    </aside>
+    <header class="top">
+        <button class="plain toggle" aria-label="Navigation" aria-controls="rail" aria-expanded="false"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
+        <form action="/transactions" class="search"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0 M15 15l6 6"/></svg><input type="search" name="q" aria-label="Search transactions" placeholder="Search transactions…" maxlength="128"><kbd>⌘ K</kbd></form>
+        <span class="environment">Local workspace</span>
+    </header>
+</div>
+</body></html>
