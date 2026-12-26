@@ -24,7 +24,7 @@
     <div class="meta">
         <span class="pill" th:text="${alert.status}">OPEN</span>
         <span class="pill" th:text="|${alert.riskScore.riskLevel} priority · ${alert.riskScore.score}/100|">Priority</span>
-        <span class="pill" th:if="${seededCase}">Seeded demo case</span>
+        <span class="pill" th:if="${seededCase and latest}">Seeded demo case</span>
     </div>
     <div class="grid">
         <div>
@@ -79,8 +79,14 @@
         <div>
             <section class="panel">
                 <h2>AI investigation</h2>
+                <details th:unless="${runs.isEmpty()}">
+                    <summary>Investigation history</summary>
+                    <p th:each="number : ${runs}"><a th:href="@{/alerts/{id}(id=${alert.id},run=${number})}"
+                        th:text="|Run ${number}|"></a></p>
+                </details>
+                <a th:unless="${latest}" th:href="@{/alerts/{id}(id=${alert.id})}">Return to current investigation</a>
                 <p class="muted">The local model uses case evidence to prepare a draft for review.</p>
-                <form th:if="${investigation == null or !investigation.run.active()}"
+                <form th:if="${latest and !statuses.isEmpty() and (investigation == null or !investigation.run.active())}"
                       th:action="@{/alerts/{id}/investigations(id=${alert.id})}" method="post">
                     <button th:text="${investigation == null ? 'Run live investigation' : 'Run again'}">Run live investigation</button>
                 </form>
@@ -110,7 +116,7 @@
                                    th:text="|FINTRAC source · retrieved ${item.retrievedOn}|"></a>
                             </div>
                         </details>
-                        <p th:if="${seededCase}">
+                        <p th:if="${seededCase and latest}">
                             <a th:href="@{/alerts/{id}/replay-fixture(id=${alert.id})}">Export synthetic replay fixture</a>
                         </p>
                     </div>
@@ -125,14 +131,19 @@
             </section>
             <section class="panel">
                 <h2>Analyst review</h2>
+                <p th:text="|Owner · ${alert.assignee ?: 'Unassigned'}|"></p>
+                <form th:unless="${statuses.isEmpty()}" th:action="@{/alerts/{id}/assignment(id=${alert.id})}" method="post">
+                    <button name="release" th:value="${alert.assignee != null}"
+                        th:text="${alert.assignee == null ? 'Claim case' : 'Release case'}"></button>
+                </form>
                 <p class="muted" th:if="${statuses.isEmpty()}">A disposition has been recorded for this alert.</p>
-                <form th:unless="${statuses.isEmpty()}" th:action="@{/alerts/{id}/status(id=${alert.id})}" method="post">
+                <form th:if="${latest and !statuses.isEmpty()}" th:action="@{/alerts/{id}/status(id=${alert.id})}" method="post">
                     <label for="status">Decision</label>
                     <select id="status" name="status" required>
                         <option value="">Choose a decision</option>
                         <option th:each="state : ${statuses}" th:value="${state}" th:text="${state}"></option>
                     </select>
-                    <label for="note">Rationale</label>
+                    <label for="note">Rationale (required to close a case)</label>
                     <textarea id="note" name="investigatorNote" maxlength="2000" th:text="${alert.investigatorNote}"></textarea>
                     <div th:if="${investigation != null and investigation.run.complete()}">
                         <input type="hidden" name="investigationRunId" th:value="${investigation.run.id}">
@@ -157,8 +168,8 @@
                                 <br><small th:text="${event.createdAt}"></small></td>
                             <td><strong th:text="${event.actor}"></strong>
                                 <p th:text="${event.note}"></p>
-                                <small th:if="${event.draftDisposition}"
-                                       th:text="|Draft ${event.investigationRunId} · ${event.draftDisposition}|"></small>
+                                <a th:if="${event.draftDisposition}" th:href="@{/alerts/{id}(id=${alert.id},run=${event.investigationRunId})}"
+                                       th:text="|Draft ${event.investigationRunId} · ${event.draftDisposition}|"></a>
                             </td>
                         </tr>
                         </tbody>

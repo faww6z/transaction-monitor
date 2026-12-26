@@ -51,6 +51,7 @@ public class DashboardController {
         model.addAttribute("totalTransactions", totalTransactions);
         model.addAttribute("totalAlerts", totalAlerts);
         model.addAttribute("openAlerts", openAlerts);
+        model.addAttribute("underReview", byStatus.get(AlertStatus.UNDER_REVIEW));
         model.addAttribute("byStatus", byStatus);
         model.addAttribute("byRisk", byRisk);
         model.addAttribute("recentAlerts", alertRepository.findTop10ByOrderByCreatedAtDesc());

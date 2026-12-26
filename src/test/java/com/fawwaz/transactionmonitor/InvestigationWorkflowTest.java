@@ -18,6 +18,10 @@ import java.util.List;
 import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+import org.springframework.web.context.WebApplicationContext;
 
 @SpringBootTest
 @Transactional
@@ -35,9 +39,9 @@ class InvestigationWorkflowTest {
         var alert = alerts.getAlert(id);
         assertEquals(0, alert.getRiskScore().getRuleScore());
         assertTrue(alert.getRiskScore().getStatisticalScore() >= 40);
-        var later = SeededCase.payment("test-future", SeededCase.ACCOUNT,
+        var later = SeededCase.payment("test-future", alert.getTransaction().getAccountId(),
                 SeededCase.EVENT_TIME.plusSeconds(3600), 120);
-        var lateArrival = SeededCase.payment("test-late", SeededCase.ACCOUNT,
+        var lateArrival = SeededCase.payment("test-late", alert.getTransaction().getAccountId(),
                 SeededCase.EVENT_TIME.minusSeconds(3600), 450);
         transactions.ingest(later);
         transactions.ingest(lateArrival);
@@ -60,6 +64,163 @@ class InvestigationWorkflowTest {
         assertEquals("ACCEPTED", event.getDraftDisposition());
         assertThrows(ResponseStatusException.class,
                 () -> alerts.updateStatus(id, AlertStatus.DISMISSED, "Conflicting decision", "analyst", null, null));
+    }
+
+    @Autowired com.fawwaz.transactionmonitor.investigation.InvestigationService investigations;
+
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.EnumSource(value = AlertStatus.class,
+            names = {"ESCALATED", "DISMISSED", "FALSE_POSITIVE", "RESOLVED"})
+    void everyClosureRequiresRationale(AlertStatus state) {
+        long id = demo.submit();
+        assertThrows(ResponseStatusException.class,
+                () -> alerts.updateStatus(id, state, "  ", "analyst", null, null));
+    }
+
+    @Test
+    void closedCaseStartsFreshDemoAndCannotQueueMoreWork() {
+        long id = demo.submit();
+        alerts.updateStatus(id, AlertStatus.RESOLVED, "Reviewed", "analyst", null, null);
+        long next = demo.submit();
+        assertNotEquals(id, next);
+        assertEquals(AlertStatus.OPEN, alerts.getAlert(next).getStatus());
+        assertEquals(12, history.prior(alerts.getAlert(next).getTransaction()).size());
+        assertThrows(ResponseStatusException.class, () -> investigations.enqueue(id, "analyst"));
+    }
+
+    @Test
+    void alteredDecisionRetryIsRejected() {
+        long id = demo.submit();
+        long run = investigations.enqueue(id, "analyst");
+        runs.claim();
+        runs.complete(run, "{}", "[]");
+        alerts.updateStatus(id, AlertStatus.DISMISSED, "Reviewed", "analyst", run, "ACCEPTED");
+        alerts.updateStatus(id, AlertStatus.DISMISSED, "Reviewed", "analyst", run, "ACCEPTED");
+        assertEquals(2, alerts.history(id).size());
+        assertThrows(ResponseStatusException.class, () ->
+                alerts.updateStatus(id, AlertStatus.DISMISSED, "Reviewed", "analyst", run, "REJECTED"));
+    }
+
+    @Test
+    void reportsRemainScopedAndAvailableAfterRetry() {
+        long id = demo.submit();
+        long run = investigations.enqueue(id, "analyst");
+        runs.claim();
+        runs.complete(run, "{}", "[]");
+        long retry = investigations.enqueue(id, "analyst");
+        assertEquals(List.of(retry, run), investigations.history(id));
+        assertTrue(investigations.view(id, run).run().complete());
+        assertThrows(ResponseStatusException.class, () -> investigations.view(id + 1, run));
+    }
+
+    @Test
+    void assignmentIsAuditedAndCannotBeStolen() {
+        long id = demo.submit();
+        alerts.claim(id, "analyst", false);
+        assertEquals("analyst", alerts.getAlert(id).getAssignee());
+        assertEquals(2, alerts.history(id).size());
+        assertThrows(ResponseStatusException.class, () -> alerts.claim(id, "other", false));
+    }
+
+    @Autowired WebApplicationContext web;
+    @Autowired jakarta.validation.Validator validator;
+
+    @Test
+    void apiCannotWriteDemoIdentifiersAndExportRejectsChangedHistory() {
+        long id = demo.submit();
+        var txn = alerts.getAlert(id).getTransaction();
+        var dto = new com.fawwaz.transactionmonitor.web.api.CreateTransactionRequest();
+        dto.setAccountId(txn.getAccountId());
+        dto.setExternalId(txn.getExternalId());
+        assertFalse(validator.validateProperty(dto, "accountId").isEmpty());
+        assertFalse(validator.validateProperty(dto, "externalId").isEmpty());
+        long run = investigations.enqueue(id, "analyst");
+        runs.claim();
+        runs.complete(run, "{}", "[]");
+        assertEquals(12, demo.export(id).history().size());
+        history.prior(txn).getFirst().setAmount(java.math.BigDecimal.ONE);
+        assertEquals(409, assertThrows(ResponseStatusException.class,
+                () -> demo.export(id)).getStatusCode().value());
+    }
+
+    @Test
+    void explorerAuditDashboardAndQueueRender() throws Exception {
+        long id = demo.submit();
+        alerts.claim(id, "analyst", false);
+        var mvc = MockMvcBuilders.webAppContextSetup(web).build();
+        String account = alerts.getAlert(id).getTransaction().getAccountId();
+        var trend = mvc.perform(get("/transactions").param("q", account)).andReturn().getResponse().getContentAsString();
+        assertTrue(trend.contains("Daily totals"));
+        for (String path : List.of("/", "/alerts", "/alerts?status=OPEN", "/alerts/" + id,
+                "/transactions?q=SYN-1042&sort=score", "/audit?q=claimed", "/evaluation",
+                "/evaluation?period=validation")) {
+            var html = mvc.perform(get(path)).andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+            assertFalse(html.isBlank(), path);
+            if (path.startsWith("/evaluation")) assertTrue(html.contains("Isolation Forest"));
+            if (path.startsWith("/audit")) assertTrue(html.contains("Claimed case"));
+            if (path.startsWith("/transactions")) assertTrue(html.contains("SYN-1042"));
+        }
+    }
+
+    @Test
+    void queueOrdersByPriorityAndPagesInDatabase() throws Exception {
+        long first = demo.submit();
+        for (int i = 0; i < 26; i++) {
+            var txn = SeededCase.payment("page-" + i, "queue-" + i, SeededCase.EVENT_TIME, 50000);
+            txn.setNewBalanceDest(java.math.BigDecimal.ZERO);
+            transactions.ingest(txn);
+        }
+        var mvc = MockMvcBuilders.webAppContextSetup(web).build();
+        var result = mvc.perform(get("/alerts?status=OPEN")).andReturn().getModelAndView();
+        var page = (org.springframework.data.domain.Page<?>) result.getModel().get("results");
+        assertEquals(25, page.getNumberOfElements());
+        assertTrue(page.hasNext());
+        var top = (com.fawwaz.transactionmonitor.domain.Alert) page.getContent().getFirst();
+        assertTrue(top.getRiskScore().getScore() >= alerts.getAlert(first).getRiskScore().getScore());
+        mvc.perform(get("/alerts?page=1&status=OPEN")).andExpect(status().isOk());
+    }
+
+    @Autowired com.fawwaz.transactionmonitor.investigation.EvidenceTools evidence;
+
+    @Test
+    void guidanceMatchesAccountAndRuleContext() {
+        var alert = alerts.getAlert(demo.submit());
+        var notes = evidence.read("retrieve_guidance", alert);
+        assertEquals(List.of("G1", "G3"), notes.stream().map(item -> item.id()).toList());
+        assertTrue(notes.stream().allMatch(item -> item.sourceUrl() != null && item.retrievedOn() != null));
+    }
+
+    @Test
+    void closedCaseHidesActionsAndKeepsReportLink() throws Exception {
+        long id = demo.submit();
+        long run = investigations.enqueue(id, "analyst");
+        runs.claim();
+        runs.complete(run, """
+                {"observations":[{"fact":"Stored observation","evidenceIds":["T1"]}],
+                "interpretation":"Review","uncertainty":"Unknown","recommendation":"REVIEW","guidanceIds":["G1"]}
+                """, "[]");
+        investigations.enqueue(id, "analyst");
+        alerts.updateStatus(id, AlertStatus.RESOLVED, "Reviewed", "analyst", run, "ACCEPTED");
+        var mvc = MockMvcBuilders.webAppContextSetup(web).build();
+        var html = mvc.perform(get("/alerts/" + id + "?run=" + run)).andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        assertTrue(html.contains("Stored observation"));
+        assertFalse(html.contains("/investigations"));
+        assertFalse(html.contains("Record decision"));
+    }
+
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.ValueSource(booleans = {false, true})
+    void closureRetiresPendingWorkAndRejectsLateResults(boolean started) {
+        long id = demo.submit();
+        long run = investigations.enqueue(id, "analyst");
+        if (started) runs.claim();
+        alerts.updateStatus(id, AlertStatus.FALSE_POSITIVE, "Expected purchase", "analyst", null, null);
+        assertTrue(runs.claim().isEmpty());
+        runs.complete(run, "{}", "[]");
+        var retired = runs.find(id, run).orElseThrow();
+        assertEquals("FAILED", retired.status());
+        assertNull(retired.reportJson());
     }
 
     @Test

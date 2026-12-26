@@ -45,10 +45,40 @@ public class DemoService {
         this.investigations = investigations;
     }
 
+    private static final String PREFIX = SeededCase.ACCOUNT + ":";
+
+    public static boolean isDemo(Transaction txn) {
+        return txn.getAccountId() != null && txn.getAccountId().startsWith(PREFIX)
+                && (txn.getAccountId() + ":" + SeededCase.SUBJECT_ID).equals(txn.getExternalId());
+    }
+
+    // The colon separator is outside the public ingestion DTO's identifier alphabet.
+    private static Transaction scoped(Transaction txn, String account) {
+        txn.setAccountId(account);
+        txn.setExternalId(account + ":" + txn.getExternalId());
+        return txn;
+    }
+
+    private static boolean matches(Transaction row, Transaction seed, String account) {
+        return account.equals(row.getAccountId())
+                && (account + ":" + seed.getExternalId()).equals(row.getExternalId())
+                && seed.getCounterpartyId().equals(row.getCounterpartyId())
+                && seed.getType() == row.getType() && seed.getOccurredAt().equals(row.getOccurredAt())
+                && seed.getAmount().compareTo(row.getAmount()) == 0
+                && seed.getOldBalanceOrig().compareTo(row.getOldBalanceOrig()) == 0
+                && seed.getNewBalanceOrig().compareTo(row.getNewBalanceOrig()) == 0
+                && seed.getOldBalanceDest().compareTo(row.getOldBalanceDest()) == 0
+                && seed.getNewBalanceDest().compareTo(row.getNewBalanceDest()) == 0;
+    }
+
     @Transactional
     public long submit() {
-        for (Transaction txn : SeededCase.history()) transactions.ingest(txn);
-        var subject = transactions.ingest(SeededCase.subject()).getTransaction();
+        alerts.lockDemo();
+        var current = alerts.findFirstByTransaction_AccountIdStartingWithOrderByIdDesc(PREFIX);
+        if (current.isPresent() && !current.get().getStatus().next().isEmpty()) return current.get().getId();
+        String account = PREFIX + java.util.UUID.randomUUID();
+        for (Transaction txn : SeededCase.history()) transactions.ingest(scoped(txn, account));
+        var subject = transactions.ingest(scoped(SeededCase.subject(), account)).getTransaction();
         return alerts.findByTransaction_Id(subject.getId()).orElseThrow().getId();
     }
 
@@ -56,17 +86,21 @@ public class DemoService {
     public Replay export(long alertId) {
         Alert alert = alerts.findById(alertId).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
         Transaction txn = alert.getTransaction();
-        if (!SeededCase.SUBJECT_ID.equals(txn.getExternalId()) || !SeededCase.ACCOUNT.equals(txn.getAccountId())
-                || SeededCase.subject().getAmount().compareTo(txn.getAmount()) != 0
-                || !SeededCase.EVENT_TIME.equals(txn.getOccurredAt())) {
-            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Replay is available for the seeded case");
+        if (!isDemo(txn) || !matches(txn, SeededCase.subject(), txn.getAccountId())) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+        }
+        var rows = history.prior(txn);
+        var expected = SeededCase.history().reversed();
+        if (rows.size() != expected.size() || !java.util.stream.IntStream.range(0, rows.size())
+                .allMatch(i -> matches(rows.get(i), expected.get(i), txn.getAccountId()))) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Unexpected demo history");
         }
         var run = investigations.latest(alertId);
         if (run == null || !run.run().complete()) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Complete a live draft before exporting the replay");
         }
         var score = alert.getRiskScore();
-        var activity = history.prior(txn).stream().map(row -> new Activity(row.getOccurredAt(), row.getAmount())).toList();
+        var activity = rows.stream().map(row -> new Activity(row.getOccurredAt(), row.getAmount())).toList();
         return new Replay(SeededCase.SEED, alertId, txn.getAccountId(), txn.getType().name(), txn.getAmount(),
                 txn.getOccurredAt(), score.getScore(), score.getRiskLevel().name(), score.getDetectorVersion(),
                 EvidenceTools.CORPUS_VERSION, activity, evidence.find(score.getId()), run.run().model(),

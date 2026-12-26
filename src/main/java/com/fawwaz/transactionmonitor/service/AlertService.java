@@ -47,6 +47,27 @@ public class AlertService {
         return saved;
     }
 
+    public Alert lockActive(long id) {
+        Alert alert = alertRepository.findForReview(id).orElseThrow(() -> new AlertNotFoundException(id));
+        if (alert.getStatus().next().isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "This case is closed");
+        }
+        return alert;
+    }
+
+    @Transactional
+    public void claim(long id, String actor, boolean release) {
+        Alert alert = lockActive(id);
+        if (alert.getAssignee() != null && !actor.equals(alert.getAssignee())) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Already assigned");
+        }
+        String next = release ? null : actor;
+        if (Objects.equals(next, alert.getAssignee())) return;
+        alert.setAssignee(next);
+        alertEventRepository.save(new AlertEvent(alert, alert.getStatus(), alert.getStatus(),
+                release ? "Released assignment" : "Claimed case", actor));
+    }
+
     @Transactional(readOnly = true)
     public Alert getAlert(Long id) {
         return alertRepository.findById(id)
@@ -63,11 +84,17 @@ public class AlertService {
                               Long investigationRunId, String draftDisposition) {
         Alert alert = alertRepository.findForReview(id).orElseThrow(() -> new AlertNotFoundException(id));
         AlertStatus previous = alert.getStatus();
-        if (previous == newStatus && Objects.equals(note, alert.getInvestigatorNote())) return alert;
+        if (previous == newStatus && Objects.equals(note, alert.getInvestigatorNote())) {
+            var last = alertEventRepository.findFirstByAlertIdOrderByIdDesc(id);
+            boolean independent = draftDisposition == null || draftDisposition.isBlank();
+            if (last != null && actor.equals(last.getActor())
+                    && Objects.equals(last.getDraftDisposition(), independent ? null : draftDisposition)
+                    && Objects.equals(last.getInvestigationRunId(), independent ? null : investigationRunId)) return alert;
+        }
         if (!previous.next().contains(newStatus)) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Alert state changed or transition is unavailable");
         }
-        if ((newStatus == AlertStatus.ESCALATED || newStatus == AlertStatus.DISMISSED)
+        if (newStatus.next().isEmpty()
                 && (note == null || note.isBlank())) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Add a rationale for the decision");
         }
@@ -83,6 +110,7 @@ public class AlertService {
             draftDisposition = null;
             investigationRunId = null;
         }
+        if (newStatus.next().isEmpty()) investigations.retireActive(id);
         alert.setStatus(newStatus);
         alert.setInvestigatorNote(note);
         alertEventRepository.save(new AlertEvent(alert, previous, newStatus, note, actor,

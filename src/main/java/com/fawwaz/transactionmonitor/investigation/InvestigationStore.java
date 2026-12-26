@@ -44,6 +44,14 @@ public class InvestigationStore {
                 """).query(Run.class).optional();
     }
 
+    public void retireActive(long alertId) {
+        jdbc.sql("""
+                UPDATE investigation_runs SET status = 'FAILED', finished_at = CURRENT_TIMESTAMP,
+                    failure_message = 'Case closed before the draft completed.'
+                WHERE alert_id = ? AND status IN ('QUEUED', 'RUNNING')
+                """).param(alertId).update();
+    }
+
     public void recoverStaleRuns() {
         jdbc.sql("""
                 UPDATE investigation_runs SET status = 'FAILED', finished_at = CURRENT_TIMESTAMP,
@@ -55,6 +63,16 @@ public class InvestigationStore {
     public boolean completedForAlert(long runId, long alertId) {
         return jdbc.sql("SELECT EXISTS (SELECT 1 FROM investigation_runs WHERE id = ? AND alert_id = ? AND status = 'COMPLETE')")
                 .params(runId, alertId).query(Boolean.class).single();
+    }
+
+    public List<Long> history(long alertId) {
+        return jdbc.sql("SELECT id FROM investigation_runs WHERE alert_id = ? ORDER BY id DESC")
+                .param(alertId).query(Long.class).list();
+    }
+
+    public Optional<Run> find(long alertId, long runId) {
+        return jdbc.sql("SELECT * FROM investigation_runs WHERE alert_id = ? AND id = ?")
+                .params(alertId, runId).query(Run.class).optional();
     }
 
     public Optional<Run> latest(long alertId) {

@@ -118,6 +118,17 @@
 	</dependencies>
 
 	<build>
+		<resources>
+			<resource><directory>src/main/resources</directory></resource>
+			<resource>
+				<directory>docs/evaluation</directory>
+				<targetPath>static/benchmarks</targetPath>
+				<includes>
+					<include>results.json</include>
+					<include>precision-recall.png</include>
+				</includes>
+			</resource>
+		</resources>
 		<plugins>
 			<plugin>
 				<groupId>org.apache.maven.plugins</groupId>

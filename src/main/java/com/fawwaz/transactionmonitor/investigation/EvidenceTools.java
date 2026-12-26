@@ -21,7 +21,7 @@ public class EvidenceTools {
         }
     }
 
-    public static final String CORPUS_VERSION = "fintrac-2026-12-26-v1";
+    public static final String CORPUS_VERSION = "fintrac-2026-12-26-v2";
     private static final LocalDate RETRIEVED = LocalDate.of(2026, 12, 26);
     private static final List<Item> GUIDANCE = List.of(
             new Item("G1", "FINTRAC · Reporting suspicious transactions · Facts, context and indicators",
@@ -54,9 +54,22 @@ public class EvidenceTools {
             case "get_account_history" -> List.of(historyItem(txn));
             case "get_risk_factors" -> riskItems(alert);
             case "get_related_alerts" -> List.of(relatedItem(txn));
-            case "retrieve_guidance" -> GUIDANCE;
+            case "retrieve_guidance" -> guidanceFor(alert);
             default -> throw new IllegalArgumentException("Unknown tool");
         };
+    }
+
+    // Always include assessment context. Match the other notes to the available signals.
+    private List<Item> guidanceFor(Alert alert) {
+        var score = alert.getRiskScore();
+        boolean account = alert.getTransaction().getAccountId() != null;
+        boolean rules = !score.getTriggeredRules().isBlank();
+        return GUIDANCE.stream().filter(item -> switch (item.id()) {
+            case "G1" -> true;
+            case "G2" -> rules;
+            case "G3" -> account;
+            default -> false;
+        }).toList();
     }
 
     private Item historyItem(Transaction txn) {

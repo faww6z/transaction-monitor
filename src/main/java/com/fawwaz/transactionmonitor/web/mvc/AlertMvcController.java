@@ -1,8 +1,8 @@
 package com.fawwaz.transactionmonitor.web.mvc;
 
 import com.fawwaz.transactionmonitor.demo.DemoService;
-import com.fawwaz.transactionmonitor.demo.SeededCase;
-import com.fawwaz.transactionmonitor.domain.Alert;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import com.fawwaz.transactionmonitor.domain.enums.AlertStatus;
 import com.fawwaz.transactionmonitor.investigation.InvestigationService;
 import com.fawwaz.transactionmonitor.repository.AlertRepository;
@@ -14,8 +14,6 @@ import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
 
 import java.security.Principal;
-import java.util.Comparator;
-import java.util.List;
 
 @Controller
 public class AlertMvcController {
@@ -38,27 +36,37 @@ public class AlertMvcController {
     }
 
     @GetMapping("/alerts")
-    public String list(@RequestParam(required = false) AlertStatus status, Model model) {
-        List<Alert> alerts = (status == null) ? alertRepository.findAll()
-                : alertRepository.findByStatusOrderByCreatedAtDesc(status);
-        alerts.sort(Comparator.comparing(Alert::getCreatedAt).reversed());
-        model.addAttribute("alerts", alerts);
+    public String list(@RequestParam(required = false) AlertStatus status,
+                       @RequestParam(defaultValue = "0") int page, Model model) {
+        var request = PageRequest.of(Math.max(0, page), 25, Sort.by("riskScore.score", "createdAt", "id").descending());
+        var results = status == null ? alertRepository.findAll(request) : alertRepository.findByStatus(status, request);
+        model.addAttribute("results", results);
+        model.addAttribute("alerts", results.getContent());
         model.addAttribute("statuses", AlertStatus.values());
         model.addAttribute("selectedStatus", status);
         return "alerts";
     }
 
     @GetMapping("/alerts/{id}")
-    public String detail(@PathVariable Long id, Model model) {
+    public String detail(@PathVariable Long id, @RequestParam(required = false) Long run, Model model) {
         var alert = alertService.getAlert(id);
         model.addAttribute("alert", alert);
         model.addAttribute("events", alertService.history(id));
         model.addAttribute("statuses", alert.getStatus().next());
         model.addAttribute("factors", evidence.find(alert.getRiskScore().getId()));
         model.addAttribute("history", history.prior(alert.getTransaction()).stream().limit(12).toList());
-        model.addAttribute("investigation", investigations.latest(id));
-        model.addAttribute("seededCase", SeededCase.SUBJECT_ID.equals(alert.getTransaction().getExternalId()));
+        var runs = investigations.history(id);
+        model.addAttribute("runs", runs);
+        model.addAttribute("latest", run == null || (!runs.isEmpty() && run.equals(runs.getFirst())));
+        model.addAttribute("investigation", investigations.view(id, run));
+        model.addAttribute("seededCase", DemoService.isDemo(alert.getTransaction()));
         return "alert-detail";
+    }
+
+    @PostMapping("/alerts/{id}/assignment")
+    public String assign(@PathVariable long id, @RequestParam boolean release, Principal principal) {
+        alertService.claim(id, principal.getName(), release);
+        return redirect(id);
     }
 
     @PostMapping("/demo")
