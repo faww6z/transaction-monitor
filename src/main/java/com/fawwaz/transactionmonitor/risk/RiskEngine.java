@@ -29,11 +29,12 @@ public class RiskEngine {
         }
 
         int capped = Math.min(100, total);
-        RiskLevel level =
-                (capped >= highThreshold) ? RiskLevel.HIGH :
-                        (capped >= mediumThreshold) ? RiskLevel.MEDIUM :
-                                RiskLevel.LOW;
+        return new RiskResult(capped, levelFor(capped), triggered);
+    }
 
-        return new RiskResult(capped, level, triggered);
+    public RiskLevel levelFor(int score) {
+        if (score >= highThreshold) return RiskLevel.HIGH;
+        if (score >= mediumThreshold) return RiskLevel.MEDIUM;
+        return RiskLevel.LOW;
     }
 }

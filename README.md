@@ -1,189 +1,68 @@
-# Transaction Monitoring & Risk Scoring System
+# Transaction Monitor
 
-![CI](https://github.com/faww6z/transaction-monitor/actions/workflows/ci.yml/badge.svg)
+A synthetic financial crime investigation lab. Submit a payment, inspect why the detector flagged it, review an evidence-linked AI draft, and record the analyst’s decision. The decision, actor, rationale, and any use of the AI draft appear in the audit trail.
 
-A backend-focused transaction monitoring system inspired by real-world financial
-risk and fraud-detection workflows. Transactions are ingested through a REST API,
-scored by a rule-based risk engine, and high-risk activity automatically raises
-alerts that analysts review through a secured web interface. Every review decision
-is recorded in an audit trail.
+[Try the two-minute public replay](https://faww6z.github.io/transaction-monitor/) · [Technical walkthrough](docs/portfolio.md) · [Detection benchmark](docs/evaluation/README.md)
 
-The whole system is containerized with Docker and has been deployed on AWS EC2.
+![Public replay showing account history and the flagged payment](docs/screenshots/public-evidence.png)
 
-<img width="1920" alt="Dashboard" src="https://github.com/user-attachments/assets/4f7b9022-fb99-46ad-a675-4c08fda8f84a" />
+[Local investigation screenshot](docs/screenshots/local-investigation.png) · [Mobile replay screenshot](docs/screenshots/public-mobile.png)
 
-<img width="1920" alt="Alerts" src="https://github.com/user-attachments/assets/5fa09319-9dae-4fcf-9579-ce4c2e17bd90" />
+The public replay uses the same synthetic case and saved report as the live local demo. Public visitor decisions stay in the browser session. The local application runs the detector, calls Ollama, and saves analyst actions to PostgreSQL.
 
----
+## Run the live local demo
 
-## What it does
+Install Docker and Ollama. On an Apple Silicon Mac, run Ollama natively to use Metal. The demo uses `qwen3:1.7b`, a compact quantized model. [Ollama for macOS](https://docs.ollama.com/macos) · [Model card and licence](https://ollama.com/library/qwen3:1.7b)
 
-1. A transaction is submitted to the API (amount, type, origin/destination balances).
-2. A rule-based engine scores it 0–100 and assigns a risk level (LOW / MEDIUM / HIGH).
-3. MEDIUM and HIGH transactions automatically generate an alert.
-4. Analysts sign in and review alerts, resolving them or marking false positives.
-5. Every status change is recorded in an audit trail (who, when, from → to, note).
-6. A dashboard summarizes throughput, the open-alert workload, and risk distribution.
-7. All data is stored in PostgreSQL, with the schema managed by Flyway migrations.
+1. Start Ollama and pull the model.
 
----
+   ```sh
+   ollama pull qwen3:1.7b
+   ```
 
-## Risk rules
+2. Copy [.env.example](.env.example) to `.env`. Fill in distinct local passwords for the database, analyst, and ingestion roles. The example includes the Docker Desktop host gateway for Ollama.
 
-The engine composes independent rules (each contributes points if triggered):
+3. Start the application and fresh demo database.
 
-| Rule | Triggers when | Points |
-|------|---------------|--------|
-| `AMOUNT_HIGH` | amount ≥ $10,000 | +50 |
-| `TYPE_RISKY` | type is TRANSFER or CASH_OUT | +30 |
-| `BALANCE_MISMATCH` | balances don't reconcile (beyond a $1 tolerance) | +40 |
+   ```sh
+   docker compose up --build -d
+   ```
 
-The score is capped at 100. Level thresholds: **MEDIUM ≥ 40, HIGH ≥ 70.** Rules and
-thresholds are wired in `RiskConfig`, so adding a rule is a one-line change.
+4. Open [localhost:8080](http://localhost:8080), sign in as `analyst`, and choose **Run seeded demo case**. Inspect the points and transaction history, select **Run live investigation**, and use **Check status** to refresh. Review the draft and citations, then record a disposition and rationale.
 
----
+For macOS installations where the container cannot reach local Ollama, run the database in Docker and Java on the host. This keeps Ollama on its localhost address. Use JDK 21 and the same credentials set in `.env`.
 
-## Tech stack
-
-- **Backend:** Java 21, Spring Boot 4 (Web MVC, Data JPA, Validation, Security)
-- **Database:** PostgreSQL 16, schema managed by **Flyway**
-- **Frontend:** Thymeleaf server-rendered templates
-- **Money:** `BigDecimal` throughout (`numeric(19,2)`)
-- **Build / CI:** Maven, GitHub Actions
-- **Infra:** Docker, Docker Compose, AWS EC2
-
----
-
-## Security
-
-- **`/api/**`** — stateless HTTP Basic auth (for machine-to-machine ingestion).
-- **Web UI** — browser form login with CSRF protection.
-- A single demo analyst user guards both. Credentials default to `analyst` / `analyst`
-  and can be overridden with `APP_SECURITY_USERNAME` / `APP_SECURITY_PASSWORD`.
-  Passwords are BCrypt-hashed at startup.
-
----
-
-## Run it locally
-
-Prerequisites: Docker + Docker Compose.
-
-```bash
-git clone https://github.com/faww6z/transaction-monitor
-cd transaction-monitor
-docker compose up --build
+```sh
+docker compose -f docker-compose.yml -f compose.host.yml up -d db
+export SPRING_DATASOURCE_PASSWORD='your-local-db-password'
+export APP_SECURITY_PASSWORD='your-local-analyst-password'
+export APP_INGEST_PASSWORD='your-local-ingest-password'
+export OLLAMA_BASE_URL='http://127.0.0.1:11434'
+./mvnw spring-boot:run
 ```
 
-The app is served at **http://localhost**. Sign in at `/` with `analyst` / `analyst`.
+On Linux, set `OLLAMA_BASE_URL` to the endpoint reachable from the application container or use the host-Java setup. For the optional host database port, set `MONITOR_DB_PORT` and the matching `SPRING_DATASOURCE_URL`.
 
-### Ingest a transaction (API requires Basic auth)
+## What the detector and agent do
 
-```bash
-curl -X POST http://localhost/api/transactions \
-  -u analyst:analyst \
-  -H "Content-Type: application/json" \
-  -d '{
-    "type": "CASH_OUT",
-    "amount": 15000,
-    "oldBalanceOrig": 20000,
-    "newBalanceOrig": 3000,
-    "oldBalanceDest": 100,
-    "newBalanceDest": 200
-  }'
+- **Detection.** Java evaluates existing amount, type, and balance rules plus account-relative payment size and velocity. PostgreSQL records the score, detector version and factor details. The signal uses only transaction history that was already available at scoring time.
+- **AI investigation.** Spring AI sends a bounded tool-selection schema to Ollama. The model selects evidence reads, the application binds each call to its alert, and the model chooses observed evidence, guidance citations and a recommendation. The report renders the observed facts directly from the cited evidence. Evidence includes a small, versioned set of FINTRAC source notes.
+- **Human control.** Analysts can escalate or dismiss with a rationale and optionally accept or reject the draft recommendation. The model cannot make a disposition. Model errors leave all manual review controls available.
+
+[Architecture and database schema](docs/architecture.md) · [API reference](docs/api.md) · [OpenAPI spec](docs/openapi.yaml)
+
+## Test and reproduce
+
+With a fresh local PostgreSQL database and its credentials exported as above, run:
+
+```sh
+./mvnw verify
+./mvnw -Dtest=SyntheticEvaluationTest -Devaluation.output=docs/evaluation test
+python3 scripts/verify_live.py --url http://127.0.0.1:8080
 ```
 
-Example response:
+The Maven suite checks PostgreSQL migrations, existing rules, event-time eligibility, ingestion retries, audit consistency and evidence validation. The live smoke test verifies role boundaries, the seeded case and Ollama’s output. To export a new **synthetic** replay fixture from a test database, add `--fixture site/case.json`. Add `--decision` to exercise a simulated escalation. Serve `site/` over HTTP to preview the static replay.
 
-```json
-{
-  "transactionId": 1,
-  "riskScoreId": 1,
-  "score": 100,
-  "riskLevel": "HIGH",
-  "triggeredRules": "AMOUNT_HIGH,TYPE_RISKY,BALANCE_MISMATCH"
-}
-```
+## Limits
 
-### Web interface
-
-- `/` — dashboard (totals, open alerts, risk distribution)
-- `/alerts` — alert queue, filterable by status
-- `/alerts/{id}` — alert detail, review controls, and audit trail
-
----
-
-## Tests
-
-```bash
-./mvnw test
-```
-
-The risk engine and all rules are covered by fast, database-free unit tests. CI runs
-the full suite (including the Spring context) against a PostgreSQL service on every
-push and pull request.
-
----
-
-## Roadmap
-
-Grouped roughly by payoff. The detection items come first: the engine currently
-scores every transaction in isolation, and that is the widest gap between this
-and a real monitoring system.
-
-**Detection**
-
-- **Give transactions an account identity.** They carry no sender or customer
-  reference today, so nothing can be correlated across time. This is the
-  keystone — most items below depend on it.
-- **Velocity and aggregation rules** over a rolling window per account. Without
-  them, structuring — splitting $50,000 into six $9,000 transfers to stay under
-  a reporting threshold — passes cleanly, because no single transaction looks
-  unusual.
-- **Behavioural baselines**, scoring deviation from an account's own history
-  instead of against fixed global thresholds.
-- **Watchlist and sanctions screening** on the counterparty.
-
-**Closing the feedback loop**
-
-- **Measure per-rule precision from analyst dispositions.** Every alert records
-  which rules fired and every review now records its outcome, so "BALANCE_MISMATCH
-  is 80% false positives" is one query away. That number should drive tuning.
-- **Alert-rate dashboards per rule**, so a bad threshold shows up within a day
-  rather than being discovered by a drowning analyst.
-
-**Configurable rules**
-
-- Lift thresholds out of `RiskConfig` into external configuration, then into the
-  database behind an admin screen.
-- **Version the rule set** and stamp each score with the version that produced
-  it, so a historical alert stays explainable after thresholds move. That is an
-  audit requirement, not a nicety.
-
-**Scale**
-
-- Paginate `/alerts`, index `status` and `created_at`, and resolve the N+1 on the
-  queue view.
-- Asynchronous ingestion via a queue, so scoring never blocks the caller.
-- Read endpoints on the API (`GET /api/transactions/{id}`, risk score lookup).
-
-**Analyst workflow**
-
-- **Cases** — group an account's related alerts into one investigation.
-- Bulk triage, plus queue ageing and SLA indicators.
-- Export a case file for regulatory reporting.
-
-**Quality and ops**
-
-- Testcontainers for integration tests, so `./mvnw verify` is self-contained
-  rather than depending on a CI service container.
-- **Mutation testing (PIT) on the risk package.** A green suite already missed a
-  live scoring bug once, because the test fixture shared an assumption with the
-  code under test; mutation coverage is what catches that class of blind spot.
-- Actuator metrics, structured logging, HTTPS on a custom domain, and secrets
-  moved out of `docker-compose.yml`.
-
----
-
-## Author
-
-Fawwaz Ibrahim
+This is an educational prototype. Scores indicate review priority. The detection experiment uses simulated labels and does not estimate real-world fraud rates, regulatory compliance or operational savings. The local version has a single review workspace and one investigation worker. The public site performs no live scoring or inference. See the [evaluation notes](docs/evaluation/README.md) and [portfolio materials](docs/portfolio.md) for limitations and next steps.

@@ -25,9 +25,8 @@ import org.springframework.security.web.SecurityFilterChain;
  *       protection enabled (the default).</li>
  * </ul>
  *
- * A single demo user ({@code analyst}) with role {@code ANALYST} guards both.
- * Credentials come from {@code app.security.*} and can be overridden per
- * environment; the password is BCrypt-hashed at startup, never stored in clear.
+ * Separate local identities scope machine ingestion and browser review.
+ * Deployment profiles supply credentials through the environment.
  */
 @Configuration
 public class SecurityConfig {
@@ -39,7 +38,7 @@ public class SecurityConfig {
                 .securityMatcher("/api/**")
                 .csrf(csrf -> csrf.disable())
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
-                .authorizeHttpRequests(auth -> auth.anyRequest().hasRole("ANALYST"))
+                .authorizeHttpRequests(auth -> auth.anyRequest().hasRole("INGESTER"))
                 .httpBasic(Customizer.withDefaults());
         return http.build();
     }
@@ -49,7 +48,7 @@ public class SecurityConfig {
     SecurityFilterChain webSecurity(HttpSecurity http) throws Exception {
         http
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers("/login", "/error").permitAll()
+                        .requestMatchers("/login", "/error", "/styles/**").permitAll()
                         .anyRequest().hasRole("ANALYST"))
                 .formLogin(form -> form.defaultSuccessUrl("/", true).permitAll())
                 .logout(Customizer.withDefaults());
@@ -60,12 +59,18 @@ public class SecurityConfig {
     UserDetailsService userDetailsService(
             @Value("${app.security.username}") String username,
             @Value("${app.security.password}") String password,
+            @Value("${app.security.ingest-username}") String ingestUsername,
+            @Value("${app.security.ingest-password}") String ingestPassword,
             PasswordEncoder encoder) {
         UserDetails analyst = User.withUsername(username)
                 .password(encoder.encode(password))
                 .roles("ANALYST")
                 .build();
-        return new InMemoryUserDetailsManager(analyst);
+        UserDetails ingester = User.withUsername(ingestUsername)
+                .password(encoder.encode(ingestPassword))
+                .roles("INGESTER")
+                .build();
+        return new InMemoryUserDetailsManager(analyst, ingester);
     }
 
     @Bean

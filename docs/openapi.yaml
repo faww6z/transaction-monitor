@@ -1,0 +1,63 @@
+openapi: 3.1.0
+info:
+  title: Transaction Monitor Intake
+  version: 1.0.0
+servers:
+  - url: http://127.0.0.1:8080
+paths:
+  /api/transactions:
+    post:
+      operationId: ingestTransaction
+      summary: Ingest and score a transaction
+      security:
+        - ingestionBasic: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Transaction'
+      responses:
+        '201':
+          description: Accepted transaction or matching retry
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [transactionId, riskScoreId, score, riskLevel, triggeredRules]
+                properties:
+                  transactionId: { type: integer, format: int64 }
+                  riskScoreId: { type: integer, format: int64 }
+                  score: { type: integer, minimum: 0, maximum: 100 }
+                  riskLevel: { type: string, enum: [LOW, MEDIUM, HIGH] }
+                  triggeredRules: { type: string }
+        '400': { description: Invalid transaction or future event time }
+        '401': { description: Ingestion authentication is required }
+        '403': { description: Ingestion role is required }
+        '409': { description: External ID was previously used with different data }
+        '415': { description: Use application/json }
+components:
+  securitySchemes:
+    ingestionBasic:
+      type: http
+      scheme: basic
+  schemas:
+    Money:
+      type: number
+      minimum: 0
+      multipleOf: 0.01
+      description: Up to 17 integer digits and two decimal places
+    Transaction:
+      type: object
+      required: [type, amount, oldBalanceOrig, newBalanceOrig, oldBalanceDest, newBalanceDest]
+      properties:
+        type: { type: string, enum: [CASH_IN, CASH_OUT, DEBIT, PAYMENT, TRANSFER] }
+        amount: { $ref: '#/components/schemas/Money' }
+        oldBalanceOrig: { $ref: '#/components/schemas/Money' }
+        newBalanceOrig: { $ref: '#/components/schemas/Money' }
+        oldBalanceDest: { $ref: '#/components/schemas/Money' }
+        newBalanceDest: { $ref: '#/components/schemas/Money' }
+        accountId: { type: string, pattern: '^[A-Za-z0-9_-]{1,64}$' }
+        counterpartyId: { type: string, pattern: '^[A-Za-z0-9_-]{1,64}$' }
+        externalId: { type: string, pattern: '^[A-Za-z0-9_-]{1,96}$' }
+        occurredAt: { type: string, format: date-time }

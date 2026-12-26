@@ -27,7 +27,21 @@ public class RiskScore {
 
     private Instant scoredAt = Instant.now();
 
+
+    private String detectorVersion = "hybrid-v1";
+    private Integer ruleScore;
+    private Integer statisticalScore;
+
     public RiskScore() {}
+
+    public String getDetectorVersion() { return detectorVersion; }
+
+    public Integer getRuleScore() { return ruleScore; }
+    public void setRuleScore(Integer ruleScore) { this.ruleScore = ruleScore; }
+
+    public Integer getStatisticalScore() { return statisticalScore; }
+    public void setStatisticalScore(Integer statisticalScore) { this.statisticalScore = statisticalScore; }
+
 
     public Long getId() { return id; }
 

@@ -38,15 +38,30 @@ public class AlertEvent {
     @Column(nullable = false, updatable = false)
     private Instant createdAt = Instant.now();
 
+    private Long investigationRunId;
+
+    @Column(length = 16)
+    private String draftDisposition;
+
     public AlertEvent() {}
 
     public AlertEvent(Alert alert, AlertStatus fromStatus, AlertStatus toStatus, String note, String actor) {
+        this(alert, fromStatus, toStatus, note, actor, null, null);
+    }
+
+    public AlertEvent(Alert alert, AlertStatus fromStatus, AlertStatus toStatus, String note, String actor,
+                      Long investigationRunId, String draftDisposition) {
+        this.investigationRunId = investigationRunId;
+        this.draftDisposition = draftDisposition;
         this.alert = alert;
         this.fromStatus = fromStatus;
         this.toStatus = toStatus;
         this.note = note;
         this.actor = actor;
     }
+
+    public Long getInvestigationRunId() { return investigationRunId; }
+    public String getDraftDisposition() { return draftDisposition; }
 
     public Long getId() { return id; }
     public Alert getAlert() { return alert; }

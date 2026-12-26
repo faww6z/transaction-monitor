@@ -1,5 +1,6 @@
 server:
   port: 8080
+  address: ${BIND_ADDRESS:127.0.0.1}
 
 spring:
   datasource:
@@ -17,6 +18,11 @@ spring:
 # Demo credentials for the analyst login and the ingest API.
 # Override in real deployments via APP_SECURITY_USERNAME / APP_SECURITY_PASSWORD.
 app:
+  investigation:
+    base-url: ${OLLAMA_BASE_URL:http://127.0.0.1:11434}
+    model: ${OLLAMA_MODEL:qwen3:1.7b}
   security:
     username: analyst
     password: analyst
+    ingest-username: ${APP_INGEST_USERNAME:ingest}
+    ingest-password: ${APP_INGEST_PASSWORD:demo-ingest-local}

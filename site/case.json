@@ -1,0 +1,190 @@
+{
+  "seed": "portfolio-case-v1",
+  "alertId": 3,
+  "account": "SYN-1042",
+  "type": "PAYMENT",
+  "amount": 1800.0,
+  "occurredAt": "2025-05-02T14:15:00Z",
+  "score": 55,
+  "level": "MEDIUM",
+  "detector": "hybrid-v1",
+  "guidanceCorpus": "fintrac-2026-12-26-v1",
+  "history": [
+    {
+      "date": "2025-05-01T14:15:00Z",
+      "amount": 195.0
+    },
+    {
+      "date": "2025-04-30T14:15:00Z",
+      "amount": 115.0
+    },
+    {
+      "date": "2025-04-29T14:15:00Z",
+      "amount": 180.0
+    },
+    {
+      "date": "2025-04-28T14:15:00Z",
+      "amount": 250.0
+    },
+    {
+      "date": "2025-04-27T14:15:00Z",
+      "amount": 145.0
+    },
+    {
+      "date": "2025-04-26T14:15:00Z",
+      "amount": 185.0
+    },
+    {
+      "date": "2025-04-25T14:15:00Z",
+      "amount": 105.0
+    },
+    {
+      "date": "2025-04-24T14:15:00Z",
+      "amount": 260.0
+    },
+    {
+      "date": "2025-04-23T14:15:00Z",
+      "amount": 140.0
+    },
+    {
+      "date": "2025-04-22T14:15:00Z",
+      "amount": 220.0
+    },
+    {
+      "date": "2025-04-21T14:15:00Z",
+      "amount": 160.0
+    },
+    {
+      "date": "2025-04-20T14:15:00Z",
+      "amount": 90.0
+    }
+  ],
+  "factors": [
+    {
+      "code": "ACCOUNT_AMOUNT",
+      "detail": "Amount 1,800.00 vs median 170.00 across 12 prior transactions (30 days, limited to 200). Robust z-score 27.5.",
+      "points": 55
+    },
+    {
+      "code": "ACCOUNT_VELOCITY",
+      "detail": "1 earlier transaction in the previous 24 hours.",
+      "points": 0
+    }
+  ],
+  "model": "qwen3:1.7b",
+  "recordedAt": "2026-12-26T15:30:43.859507Z",
+  "report": {
+    "observations": [
+      {
+        "fact": "Amount 1,800.00 vs median 170.00 across 12 prior transactions (30 days, limited to 200). Robust z-score 27.5. Points: 55",
+        "evidenceIds": [
+          "R-ACCOUNT_AMOUNT"
+        ]
+      },
+      {
+        "fact": "12 prior transactions available in the scored window.",
+        "evidenceIds": [
+          "H1"
+        ]
+      }
+    ],
+    "interpretation": "The available evidence provides limited context about the activity.",
+    "uncertainty": "A complete account profile is unavailable.",
+    "recommendation": "REVIEW",
+    "guidanceIds": [
+      "G1"
+    ]
+  },
+  "evidence": [
+    {
+      "id": "T1",
+      "title": "Flagged transaction",
+      "detail": "Transaction 42 · 2025-05-02T14:15:00Z · PAYMENT · amount 1800.00",
+      "sourceUrl": null,
+      "retrievedOn": null
+    },
+    {
+      "id": "R0",
+      "title": "Detection result",
+      "detail": "Priority 55 / 100 (MEDIUM), detector hybrid-v1. Triggered rules: none.",
+      "sourceUrl": null,
+      "retrievedOn": null
+    },
+    {
+      "id": "R-ACCOUNT_AMOUNT",
+      "title": "ACCOUNT_AMOUNT",
+      "detail": "Amount 1,800.00 vs median 170.00 across 12 prior transactions (30 days, limited to 200). Robust z-score 27.5. Points: 55",
+      "sourceUrl": null,
+      "retrievedOn": null
+    },
+    {
+      "id": "R-ACCOUNT_VELOCITY",
+      "title": "ACCOUNT_VELOCITY",
+      "detail": "1 earlier transaction in the previous 24 hours. Points: 0",
+      "sourceUrl": null,
+      "retrievedOn": null
+    },
+    {
+      "id": "G1",
+      "title": "FINTRAC · Reporting suspicious transactions · Facts, context and indicators",
+      "detail": "Assess the transaction using the facts, surrounding context, and relevant indicators taken together.",
+      "sourceUrl": "https://fintrac-canafe.canada.ca/guidance-directives/transaction-operation/str-dod/str-dod-eng",
+      "retrievedOn": "2026-12-26"
+    },
+    {
+      "id": "G2",
+      "title": "FINTRAC · Money laundering and terrorist financing indicators · Financial entities",
+      "detail": "A client's activity and information obtained while getting to know the client can inform whether deeper assessment is warranted.",
+      "sourceUrl": "https://fintrac-canafe.canada.ca/guidance-directives/transaction-operation/indicators-indicateurs/fin_mltf-eng",
+      "retrievedOn": "2026-12-26"
+    },
+    {
+      "id": "G3",
+      "title": "FINTRAC · Ongoing monitoring requirements",
+      "detail": "Ongoing monitoring includes assessing whether activity is consistent with client information and its risk assessment.",
+      "sourceUrl": "https://fintrac-canafe.canada.ca/guidance-directives/client-clientele/omr-eng",
+      "retrievedOn": "2026-12-26"
+    },
+    {
+      "id": "H1",
+      "title": "Prior account activity",
+      "detail": "12 prior transactions available in the scored window. Latest sample:\nTransaction 41 · 2025-05-01T14:15:00Z · PAYMENT · amount 195.00\nTransaction 40 · 2025-04-30T14:15:00Z · PAYMENT · amount 115.00\nTransaction 39 · 2025-04-29T14:15:00Z · PAYMENT · amount 180.00\nTransaction 38 · 2025-04-28T14:15:00Z · PAYMENT · amount 250.00\nTransaction 37 · 2025-04-27T14:15:00Z · PAYMENT · amount 145.00\nTransaction 36 · 2025-04-26T14:15:00Z · PAYMENT · amount 185.00\nTransaction 35 · 2025-04-25T14:15:00Z · PAYMENT · amount 105.00\nTransaction 34 · 2025-04-24T14:15:00Z · PAYMENT · amount 260.00",
+      "sourceUrl": null,
+      "retrievedOn": null
+    }
+  ],
+  "toolEvents": [
+    {
+      "tool": "get_transaction",
+      "origin": "APPLICATION",
+      "outcome": "OK",
+      "evidenceIds": "T1",
+      "elapsedMs": 7,
+      "createdAt": "2026-12-26T15:30:15.111970Z"
+    },
+    {
+      "tool": "get_risk_factors",
+      "origin": "APPLICATION",
+      "outcome": "OK",
+      "evidenceIds": "R0,R-ACCOUNT_AMOUNT,R-ACCOUNT_VELOCITY",
+      "elapsedMs": 13,
+      "createdAt": "2026-12-26T15:30:15.139873Z"
+    },
+    {
+      "tool": "retrieve_guidance",
+      "origin": "APPLICATION",
+      "outcome": "OK",
+      "evidenceIds": "G1,G2,G3",
+      "elapsedMs": 0,
+      "createdAt": "2026-12-26T15:30:15.142357Z"
+    },
+    {
+      "tool": "get_account_history",
+      "origin": "MODEL",
+      "outcome": "OK",
+      "evidenceIds": "H1",
+      "elapsedMs": 59,
+      "createdAt": "2026-12-26T15:30:25.680760Z"
+    }
+  ]
+}
