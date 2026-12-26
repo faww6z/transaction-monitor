@@ -2,7 +2,7 @@
 
 A synthetic financial crime investigation lab. Submit a payment, inspect why the detector flagged it, review an evidence-linked AI draft, and record the analyst’s decision. The decision, actor, rationale, and any use of the AI draft appear in the audit trail.
 
-[Try the two-minute public replay](https://faww6z.github.io/transaction-monitor/) · [Technical walkthrough](docs/portfolio.md) · [Detection benchmark](docs/evaluation/README.md)
+[Try the two-minute public replay](https://faww6z.github.io/transaction-monitor/) · [Detection benchmark](docs/evaluation/README.md)
 
 ![Public replay showing account history and the flagged payment](docs/screenshots/public-evidence.png)
 
