@@ -71,6 +71,31 @@ public class DemoService {
                 && seed.getNewBalanceDest().compareTo(row.getNewBalanceDest()) == 0;
     }
 
+    public boolean sampleLoaded() {
+        return alerts.findFirstByTransaction_AccountIdStartingWithOrderByIdDesc("LAB:").isPresent();
+    }
+
+    @Transactional
+    public void loadSample() {
+        alerts.lockDemo();
+        if (sampleLoaded()) return;
+        var random = new java.util.Random(728);
+        for (int day = 0; day < 30; day++) {
+            int volume = 9 + random.nextInt(16) + day / 3;
+            for (int i = 0; i < volume; i++) {
+                int account = random.nextInt(22);
+                int amount = 70 + account * 36 + random.nextInt(240);
+                if (i == 0 && day % 3 == 0) amount += 12000;
+                else if (random.nextInt(19) == 0) amount *= 7;
+                var time = SeededCase.EVENT_TIME.minusSeconds((29 - day) * 86400L + (volume - i) * 1200L);
+                var txn = SeededCase.payment("LAB:" + day + ":" + i, "LAB:" + (1040 + account), time, amount);
+                txn.setCounterpartyId("MER-" + (300 + random.nextInt(14)));
+                if (i % 4 == 0) txn.setType(com.fawwaz.transactionmonitor.domain.enums.TransactionType.TRANSFER);
+                transactions.ingest(txn);
+            }
+        }
+    }
+
     @Transactional
     public long submit() {
         alerts.lockDemo();

@@ -224,6 +224,29 @@ class InvestigationWorkflowTest {
     }
 
     @Test
+    void sampleMonthIsIdempotentAndSeparateFromTheReplay() throws Exception {
+        var mvc = MockMvcBuilders.webAppContextSetup(web).build();
+        demo.loadSample();
+        var first = mvc.perform(get("/").param("samplePeriod", "true")).andExpect(status().isOk())
+                .andReturn().getModelAndView().getModel();
+        assertEquals(true, first.get("sampleLoaded"));
+        assertEquals(30, ((List<?>) first.get("daily")).size());
+        demo.loadSample();
+        var next = mvc.perform(get("/")).andReturn().getModelAndView().getModel();
+        assertEquals(first.get("totalTransactions"), next.get("totalTransactions"));
+        assertEquals(first.get("totalAlerts"), next.get("totalAlerts"));
+        var subject = alerts.getAlert(demo.submit()).getTransaction();
+        assertEquals(12, history.prior(subject).size());
+    }
+
+    @Test
+    void analystLoginFormIsAvailable() throws Exception {
+        var mvc = MockMvcBuilders.webAppContextSetup(web).build();
+        var page = mvc.perform(get("/login")).andExpect(status().isOk()).andReturn().getResponse();
+        assertTrue(page.getContentAsString().contains("current-password"));
+    }
+
+    @Test
     void reportValidatorRejectsUnsuppliedCitation() {
         var report = new InvestigationReport(List.of(new InvestigationReport.Observation("Observed amount", List.of("X1"))),
                 "Review atypical activity", "Purpose unavailable", "REVIEW", List.of("G1"));

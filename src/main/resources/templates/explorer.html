@@ -7,11 +7,9 @@
     <link rel="stylesheet" href="/styles/workspace.css">
 </head>
 <body>
-<header class="site"><div class="wrap">
-    <a href="/">Dashboard</a><a href="/alerts">Alerts</a><a href="/transactions">Transactions</a>
-    <a href="/audit">Audit</a><a href="/evaluation">Model evaluation</a>
-</div></header>
-<main class="wrap">
+<div th:replace="~{shell :: nav(${audit ? 'audit' : 'tx'})}"></div>
+<main id="main" class="wrap">
+
     <h1 th:text="${audit ? 'Audit trail' : 'Transaction explorer'}"></h1>
     <section class="panel" th:if="${!audit and !trend.isEmpty()}">
         <h2>Account activity</h2>
@@ -40,23 +38,23 @@
         </form>
         <p th:if="${rows.isEmpty()}">No matching records.</p>
         <div class="table-wrap">
-            <table th:if="${audit}">
-                <thead><tr><th>Case</th><th>Time</th><th>Actor</th><th>Status</th><th>Note</th><th>Draft</th></tr></thead>
+            <table class="responsive" th:if="${audit}">
+                <thead><tr><th>Case</th><th>Time · UTC</th><th>Actor</th><th>Status</th><th>Note</th><th>Draft</th></tr></thead>
                 <tbody><tr th:each="item : ${rows}">
                     <td><a th:href="@{/alerts/{id}(id=${item.alert_id})}" th:text="${item.alert_id}"></a></td>
-                    <td th:text="${item.created_at}"></td><td th:text="${item.actor}"></td>
-                    <td th:text="${item.to_status}"></td><td th:text="${item.note}"></td>
+                    <td class="timestamp" th:text="${item.created_at}"></td><td th:text="${item.actor}"></td>
+                    <td><span class="pill" th:text="${item.to_status}"></span></td><td th:text="${item.note}"></td>
                     <td><a th:if="${item.investigation_run_id != null}"
                         th:href="@{/alerts/{id}(id=${item.alert_id},run=${item.investigation_run_id})}"
                         th:text="${item.draft_disposition}"></a></td>
                 </tr></tbody>
             </table>
-            <table th:unless="${audit}">
-                <thead><tr><th>ID</th><th>Time</th><th>Account</th><th>Counterparty</th><th>Type</th>
+            <table class="responsive" th:unless="${audit}">
+                <thead><tr><th>ID</th><th>Time · UTC</th><th>Account</th><th>Counterparty</th><th>Type</th>
                     <th>Amount</th><th>Priority</th><th>Alert</th></tr></thead>
                 <tbody><tr th:each="item : ${rows}">
-                    <td th:text="${item.id}"></td><td th:text="${item.occurred_at}"></td>
-                    <td><a th:href="@{/transactions(q=${item.account_id})}" th:text="${item.account_id}"></a></td>
+                    <td th:text="${item.id}"></td><td class="timestamp" th:text="${item.occurred_at}"></td>
+                    <td><a class="identifier" th:href="@{/transactions(q=${item.account_id})}" th:text="${item.account_id}"></a></td>
                     <td th:text="${item.counterparty_id}"></td><td th:text="${item.type}"></td>
                     <td th:text="${item.amount}"></td><td th:text="|${item.score} · ${item.risk_level}|"></td>
                     <td><a th:if="${item.alert_id != null}" th:href="@{/alerts/{id}(id=${item.alert_id})}" th:text="${item.alert_id}"></a></td>
