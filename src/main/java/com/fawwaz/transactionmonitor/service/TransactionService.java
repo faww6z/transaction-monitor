@@ -56,7 +56,11 @@ public class TransactionService {
             var replay = transactionRepository.findByExternalId(txn.getExternalId());
             if (replay.isPresent()) return existingScore(replay.get(), txn);
         }
-        if (txn.getAccountId() != null) lock("account:" + txn.getAccountId());
+        if (txn.getAccountId() != null) {
+            lock("account:" + txn.getAccountId());
+            jdbc.sql("INSERT INTO accounts(id) VALUES (?) ON CONFLICT DO NOTHING")
+                    .param(txn.getAccountId()).update();
+        }
         if (txn.getOccurredAt() == null) txn.setOccurredAt(txn.getCreatedAt().truncatedTo(ChronoUnit.MICROS));
 
         Transaction savedTxn = transactionRepository.save(txn);

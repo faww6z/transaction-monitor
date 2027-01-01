@@ -213,3 +213,9 @@ tbody tr:last-child td { border-bottom:0 }
     .signals { justify-content:end }
     .compare { grid-template-columns:95px 1fr 84px; font-size:12px; gap:6px }
 }
+
+.profile-volume meter { width:100%; height:18px; accent-color:var(--green) }
+.profile-volume meter::-webkit-meter-optimum-value { background:var(--green) }
+.profile-volume label { display:grid; grid-template-columns:75px 1fr; font-size:12px; margin:3px 0; font-weight:500 }
+.profile-volume label+label meter::-webkit-meter-optimum-value { background:#8d9d99 }
+.profile-volume small { color:var(--muted) }

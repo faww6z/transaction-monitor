@@ -1,6 +1,7 @@
 package com.fawwaz.transactionmonitor.web.mvc;
 
 import com.fawwaz.transactionmonitor.demo.DemoService;
+import com.fawwaz.transactionmonitor.customer.CustomerProfiles;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import com.fawwaz.transactionmonitor.domain.enums.AlertStatus;
@@ -25,7 +26,9 @@ public class AlertMvcController {
     private final InvestigationService investigations;
     private final DemoService demo;
 
-    public AlertMvcController(AlertRepository alertRepository, AlertService alertService, AccountHistory history,
+    private final CustomerProfiles profiles;
+
+    public AlertMvcController(CustomerProfiles profiles, AlertRepository alertRepository, AlertService alertService, AccountHistory history,
                               RiskEvidence evidence, InvestigationService investigations, DemoService demo) {
         this.alertRepository = alertRepository;
         this.alertService = alertService;
@@ -33,6 +36,7 @@ public class AlertMvcController {
         this.evidence = evidence;
         this.investigations = investigations;
         this.demo = demo;
+        this.profiles = profiles;
     }
 
     @GetMapping("/alerts")
@@ -50,6 +54,11 @@ public class AlertMvcController {
     @GetMapping("/alerts/{id}")
     public String detail(@PathVariable Long id, @RequestParam(required = false) Long run, Model model) {
         var alert = alertService.getAlert(id);
+        var txn = alert.getTransaction();
+        if (txn.getAccountId() != null && txn.getOccurredAt() != null) {
+            model.addAttribute("customer", profiles.identity(txn.getAccountId()).orElse(null));
+            model.addAttribute("baseline", profiles.atEvent(txn));
+        }
         model.addAttribute("alert", alert);
         model.addAttribute("events", alertService.history(id));
         model.addAttribute("statuses", alert.getStatus().next());
