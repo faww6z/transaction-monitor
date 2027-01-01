@@ -43,6 +43,16 @@
                     </dl>
                 </details>
             </section>
+            <section class="panel" th:if="${customer != null}">
+                <div class="between"><h2 th:text="${customer.display_name ?: 'Unlinked account'}"></h2>
+                    <a th:href="@{/customers/account(id=${customer.id})}">Current profile →</a></div>
+                <p>30 days before this transaction · Known at scoring</p>
+                <dl class="facts">
+                    <dt>Earlier transactions</dt><dd th:text="${baseline.payments}"></dd>
+                    <dt>Prior volume</dt><dd th:text="${#numbers.formatDecimal(baseline.volume,1,'COMMA',2,'POINT')}"></dd>
+                    <dt>Same counterparty</dt><dd th:text="${alert.transaction.counterpartyId == null ? 'Unknown' : baseline.previous}"></dd>
+                </dl>
+            </section>
             <section class="panel">
                 <h2>Why it was flagged</h2>
                 <p class="muted">Scores prioritize review. They do not estimate the probability of financial crime.</p>

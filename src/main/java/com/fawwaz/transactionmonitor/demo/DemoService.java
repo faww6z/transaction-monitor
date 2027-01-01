@@ -12,6 +12,7 @@ import com.fawwaz.transactionmonitor.risk.RiskEvidence;
 import com.fawwaz.transactionmonitor.service.AccountHistory;
 import com.fawwaz.transactionmonitor.service.TransactionService;
 import org.springframework.http.HttpStatus;
+import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
@@ -36,8 +37,11 @@ public class DemoService {
     private final RiskEvidence evidence;
     private final InvestigationService investigations;
 
-    public DemoService(TransactionService transactions, AlertRepository alerts, AccountHistory history,
+    private final JdbcClient jdbc;
+
+    public DemoService(JdbcClient jdbc, TransactionService transactions, AlertRepository alerts, AccountHistory history,
                        RiskEvidence evidence, InvestigationService investigations) {
+        this.jdbc = jdbc;
         this.transactions = transactions;
         this.alerts = alerts;
         this.history = history;
@@ -102,6 +106,10 @@ public class DemoService {
         var current = alerts.findFirstByTransaction_AccountIdStartingWithOrderByIdDesc(PREFIX);
         if (current.isPresent() && !current.get().getStatus().next().isEmpty()) return current.get().getId();
         String account = PREFIX + java.util.UUID.randomUUID();
+        jdbc.sql("INSERT INTO customers VALUES (?, 'Casey Ellis', 'Designer', 'Ontario', 'Standard')")
+                .param(account).update();
+        jdbc.sql("INSERT INTO accounts VALUES (?, ?, date '2022-06-01', 3200)")
+                .params(account, account).update();
         for (Transaction txn : SeededCase.history()) transactions.ingest(scoped(txn, account));
         var subject = transactions.ingest(scoped(SeededCase.subject(), account)).getTransaction();
         return alerts.findByTransaction_Id(subject.getId()).orElseThrow().getId();

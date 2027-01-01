@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Customers · Transaction Monitor</title>
+    <link rel="stylesheet" href="/styles/workspace.css">
+</head>
+<body>
+<div th:replace="~{shell :: nav('customers')}"></div>
+<main id="main" class="wrap">
+<div class="lead">
+    <h1>Customers</h1>
+    <p>One row per active account, ordered by cases awaiting review.</p>
+</div>
+<section class="panel">
+    <form class="row" method="get">
+        <label>Customer name, customer ID or account<input type="search" name="q" maxlength="128" th:value="${q}"></label>
+        <button>Search</button><a href="/customers">Clear</a>
+    </form>
+    <div class="table-wrap">
+        <table class="responsive" th:unless="${rows.isEmpty()}">
+            <thead><tr><th>Customer</th><th>Account</th><th>Review tier</th><th>Transactions</th><th>Active cases</th></tr></thead>
+            <tbody><tr th:each="item : ${rows}">
+                <td><a th:href="@{/customers/account(id=${item.id})}" th:text="${item.display_name ?: 'Unlinked account'}"></a></td>
+                <td class="identifier" th:text="${item.id}"></td>
+                <td th:text="${item.review_tier ?: 'Unknown'}"></td>
+                <td th:text="${item.payments}"></td><td th:text="${item.active}"></td>
+            </tr></tbody>
+        </table>
+        <p th:if="${rows.isEmpty()}">No matching accounts. <a href="/">Open the overview</a> to load synthetic activity.</p>
+    </div>
+    <p class="row">
+        <a th:if="${page > 0}" th:href="@{/customers(q=${q},page=${page - 1})}">Previous</a>
+        <span th:text="|Page ${page + 1}|"></span>
+        <a th:if="${more}" th:href="@{/customers(q=${q},page=${page + 1})}">Next</a>
+    </p>
+</section>
+</main></body></html>

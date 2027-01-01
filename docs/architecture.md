@@ -25,6 +25,8 @@ The analyst controls case state. Closure retires queued and running requests wit
 
 | Table | Keys and purpose |
 | --- | --- |
+| `customers` | Synthetic customer identity, occupation, home region and assigned review tier. |
+| `accounts` | Optional owner, opening date and expected 30-day volume. Multiple accounts can reference one customer. |
 | `transactions` | Identity primary key. Optional account, counterparty and external IDs plus occurrence and availability timestamps. External IDs are unique. Monetary amounts use `NUMERIC(19,2)`. |
 | `risk_scores` | One score per transaction. Rules, statistical and hybrid priorities, detector version and timestamp. |
 | `risk_factors` | One row per score and factor code. Human-readable observed metrics and the applicable contribution. |
@@ -34,3 +36,11 @@ The analyst controls case state. Closure retires queued and running requests wit
 | `investigation_tool_events` | Ordered tool events per run with evidence IDs, outcome and duration. |
 
 The [Flyway migrations](../src/main/resources/db/migration) are the canonical schema. The demo uses a fresh synthetic volume. An upgrade of an older deployment needs its own schema reconciliation and validation.
+
+## Customer intelligence
+
+V8 backfills distinct account IDs and links only reserved synthetic fixtures. The optional transaction account key references accounts. Ingestion registers unknown accounts atomically without assigning an owner. Demo accounts are scoped per replay. The sample directory hides accounts without transactions.
+
+CustomerProfiles reads the current summary in a repeatable-read transaction. All aggregates are account-specific and compare nominal amounts in the same assumed currency. The window is the 720 hours ending at that account's latest event, excluding the lower boundary. Incomplete histories are not extrapolated. Review tiers and expected values are preset illustration data, independent of the observed transactions.
+
+The alert panel instead uses the prior 720 hours with the lower boundary included, requiring an earlier insertion ID, a creation timestamp no later than the subject and an event time at or before it. It counts all eligible rows. The detector separately limits its history to 200. Opening the current profile can reveal later information. Neither view feeds the detector or model.

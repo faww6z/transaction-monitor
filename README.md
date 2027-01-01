@@ -53,6 +53,14 @@ Starting the demo reuses an active case. After closure it creates a new isolated
 
 Local startup requires database, analyst and ingestion passwords. Only test resources include fixture credentials. The dashboard reads the packaged benchmark snapshot. Regenerate the results and chart before rebuilding to update it.
 
+## Customer profiles
+
+Choose **Load sample data**, then **Customers**. Search for Avery Brooks and switch between the two accounts. Each account shows the last 30 days ending at its latest event, expected versus observed volume, median amount, frequent counterparties and recent cases. Select an alert to inspect the earlier activity known when the transaction arrived.
+
+[Customer workspace](docs/screenshots/profile.png) · [Mobile layout](docs/screenshots/profile-mobile.png)
+
+All customer details and review tiers are fictional. Each seeded investigation has an isolated customer. Arbitrary ingestion IDs remain unlinked. The profile is read-only and does not change scoring, AI prompts or the public replay.
+
 ## What the detector and agent do
 
 - **Detection.** Java evaluates existing amount, type, and balance rules plus account-relative payment size and velocity. PostgreSQL records the score, detector version and factor details. The signal uses only transaction history that was already available at scoring time.

@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Customers · Transaction Monitor</title>
+    <link rel="stylesheet" href="/styles/workspace.css">
+</head>
+<body>
+<div th:replace="~{shell :: nav('customers')}"></div>
+<main id="main" class="wrap">
+<a href="/customers" class="back">← Customers</a>
+<div class="between lead">
+    <div><h1 th:text="${profile.display_name ?: 'Unlinked account'}"></h1>
+        <p th:if="${profile.customer_id}" th:text="|${profile.occupation} · ${profile.region} · ${profile.review_tier} review · Synthetic profile|"></p>
+        <p th:unless="${profile.customer_id}">No verified customer link. Activity is limited to this account.</p>
+    </div>
+    <a th:href="@{/transactions(q=${profile.id})}">Explore transactions →</a>
+</div>
+<div class="periods tabs" th:if="${linked.size() > 1}">
+    <a th:each="account : ${linked}" th:classappend="${account == profile.id ? 'active' : ''}"
+       th:href="@{/customers/account(id=${account})}" th:text="${account}"></a>
+</div>
+<div class="grid">
+    <div>
+        <section class="panel">
+            <h2>Account profile</h2>
+            <dl class="facts">
+                <dt>Customer ID</dt><dd th:text="${profile.customer_id ?: 'Unknown'}"></dd>
+                <dt>Account</dt><dd th:text="${profile.id}"></dd>
+                <dt>Opened</dt><dd th:text="${profile.opened_on ?: 'Unknown'}"></dd>
+                <dt>Expected per 30 days</dt><dd th:text="${profile.expected_volume == null ? 'Unknown' : #numbers.formatDecimal(profile.expected_volume,1,'COMMA',2,'POINT')}"></dd>
+            </dl>
+            <p>Review tiers and expectations are synthetic reference data. Neither changes the detector score.</p>
+        </section>
+        <section class="panel">
+            <h2>Frequent counterparties</h2>
+            <p>Top five by transaction count in the same 30 days.</p>
+            <p th:if="${recipients.isEmpty()}">No counterparty identifiers recorded.</p>
+            <div class="table-wrap" th:unless="${recipients.isEmpty()}"><table class="responsive">
+                <thead><tr><th>Counterparty</th><th>Count</th><th>Volume</th></tr></thead>
+                <tbody><tr th:each="item : ${recipients}">
+                    <td th:text="${item.recipient}"></td><td th:text="${item.payments}"></td>
+                    <td th:text="${#numbers.formatDecimal(item.volume,1,'COMMA',2,'POINT')}"></td>
+                </tr></tbody>
+            </table></div>
+        </section>
+    </div>
+    <div>
+        <section class="panel">
+            <h2>Observed activity</h2>
+            <p th:if="${stats.cutoff}" th:text="|30 days ending ${stats.cutoff} UTC|"></p>
+            <p th:unless="${stats.cutoff}">No dated activity available.</p>
+            <div th:if="${stats.cutoff}">
+                <h2 style="font-size:28px" th:text="${#numbers.formatDecimal(stats.volume,1,'COMMA',2,'POINT')}"></h2>
+                <div th:if="${profile.expected_volume != null}" class="profile-volume">
+                    <div th:with="cap=${stats.volume > profile.expected_volume ? stats.volume : profile.expected_volume}">
+                        <label>Observed <meter min="0" th:max="${cap}" th:value="${stats.volume}"></meter></label>
+                        <label>Expected <meter min="0" th:max="${cap}" th:value="${profile.expected_volume}"></meter></label>
+                    </div>
+                    <small th:text="|${#numbers.formatDecimal(stats.volume * 100.0 / profile.expected_volume,1,1)}% of expected volume|"></small>
+                </div>
+                <dl class="facts">
+                    <dt>Transactions</dt><dd th:text="${stats.payments}"></dd>
+                    <dt>Median amount</dt><dd th:text="${#numbers.formatDecimal(stats.median,1,'COMMA',2,'POINT')}"></dd>
+                    <dt>Distinct counterparties</dt><dd th:text="${stats.parties}"></dd>
+                </dl>
+            </div>
+        </section>
+        <section class="panel">
+            <h2>Recent cases</h2>
+            <p>Latest ten alerts across all dates for this account.</p>
+            <p th:if="${cases.isEmpty()}">No alerts recorded.</p>
+            <div class="table-wrap" th:unless="${cases.isEmpty()}"><table class="responsive">
+                <thead><tr><th>Case</th><th>Event · UTC</th><th>Score</th><th>Status</th></tr></thead>
+                <tbody><tr th:each="item : ${cases}">
+                    <td><a th:href="@{/alerts/{id}(id=${item.id})}" th:text="|#${item.id}|"></a></td>
+                    <td class="timestamp" th:text="${item.event_time}"></td>
+                    <td th:text="${item.score}"></td><td><span class="pill" th:text="${item.status}"></span></td>
+                </tr></tbody>
+            </table></div>
+        </section>
+    </div>
+</div>
+</main></body></html>

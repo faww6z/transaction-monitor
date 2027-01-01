@@ -230,6 +230,11 @@ class InvestigationWorkflowTest {
         var first = mvc.perform(get("/").param("samplePeriod", "true")).andExpect(status().isOk())
                 .andReturn().getModelAndView().getModel();
         assertEquals(true, first.get("sampleLoaded"));
+        assertEquals(List.of("LAB:1040", "LAB:1041"), profiles.linked("C-1001"));
+        var directory = mvc.perform(get("/customers?q=Avery")).andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        assertTrue(directory.contains("LAB:1040") && directory.contains("LAB:1041"));
+        assertFalse(directory.contains("LAB:1042"));
         assertEquals(30, ((List<?>) first.get("daily")).size());
         demo.loadSample();
         var next = mvc.perform(get("/")).andReturn().getModelAndView().getModel();
@@ -244,6 +249,33 @@ class InvestigationWorkflowTest {
         var mvc = MockMvcBuilders.webAppContextSetup(web).build();
         var page = mvc.perform(get("/login")).andExpect(status().isOk()).andReturn().getResponse();
         assertTrue(page.getContentAsString().contains("current-password"));
+    }
+
+    @Autowired com.fawwaz.transactionmonitor.customer.CustomerProfiles profiles;
+
+    @Test
+    void caseEvidenceStaysFrozenWhileProfileChanges() throws Exception {
+        var subject = alerts.getAlert(demo.submit()).getTransaction();
+        var id = subject.getAccountId();
+        var snapshot = profiles.atEvent(subject);
+        assertEquals(12L, snapshot.get("previous"));
+        transactions.ingest(SeededCase.payment("late-profile", id, SeededCase.EVENT_TIME.minusSeconds(12), 540));
+        assertEquals(snapshot, profiles.atEvent(subject));
+        assertEquals(14L, profiles.summary(id).get("payments"));
+        var mvc = MockMvcBuilders.webAppContextSetup(web).build();
+        var page = mvc.perform(get("/customers/account").param("id", id)).andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        assertTrue(page.contains("Casey Ellis"));
+        mvc.perform(get("/customers/account").param("id", "missing")).andExpect(status().isNotFound());
+    }
+
+    @Test
+    void unidentifiedAccountsDoNotShareAnOwner() throws Exception {
+        transactions.ingest(SeededCase.payment("unlinked", "NEW1", SeededCase.EVENT_TIME, 10));
+        assertNull(profiles.identity("NEW1").orElseThrow().get("customer_id"));
+        assertTrue(profiles.linked(null).isEmpty());
+        MockMvcBuilders.webAppContextSetup(web).build().perform(get("/customers/account?id=NEW1"))
+                .andExpect(status().isOk());
     }
 
     @Test
