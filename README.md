@@ -43,6 +43,16 @@ export OLLAMA_BASE_URL='http://127.0.0.1:11434'
 
 On Linux, set `OLLAMA_BASE_URL` to the endpoint reachable from the application container or use the host-Java setup. For the optional host database port, set `MONITOR_DB_PORT` and the matching `SPRING_DATASOURCE_URL`.
 
+## Appearance
+
+Use the sun and moon controls on the sign-in screen, analyst pages or replay. Monitor follows the device preference until you make a choice. The preference is stored locally per origin and syncs between tabs. The hosted replay and localhost therefore remember separate choices. If browser storage is blocked, the toggle still works for the current page.
+
+On the overview, select 7, 14 or 30 days. Toggle a series from the legend, hover or tap a date, or tab into the chart and use the left and right arrow keys. Escape hides the tooltip.
+
+The Spring build packages the same `site/theme` assets used by the standalone replay. Keep that directory with the replay when publishing. The bundled Bodoni Moda, Barlow Condensed, IBM Plex Sans, IBM Plex Mono and Lucide assets include their licenses there.
+
+[Light overview](docs/screenshots/overview.png) · [Dark overview](docs/screenshots/overview-dark.png)
+
 ## Review workflow
 
 **Load sample data** adds a one-time synthetic month to the local database. The chart can end on either the latest recorded event date or the end of the sample period. Toggle series or change the date range to inspect activity. Use Cmd/Ctrl + K for transaction search.

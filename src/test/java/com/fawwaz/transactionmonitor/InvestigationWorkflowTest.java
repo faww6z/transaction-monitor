@@ -279,6 +279,22 @@ class InvestigationWorkflowTest {
     }
 
     @Test
+    void loginAndWorkspaceShareThePackagedAppearanceControls() throws Exception {
+        var mvc = MockMvcBuilders.webAppContextSetup(web).build();
+        for (var path : List.of("/login", "/", "/customers", "/alerts", "/transactions", "/audit", "/evaluation")) {
+            var html = mvc.perform(get(path)).andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+            assertTrue(html.contains("data-mode=\"light\""), path);
+            assertTrue(html.contains("data-mode=\"dark\""), path);
+            int script = html.indexOf("/styles/theme/theme.js");
+            assertTrue(script > 0 && script < html.indexOf("/styles/theme/theme.css"), path);
+        }
+        for (var asset : List.of("theme.css", "theme.js", "display.woff2", "body.woff2",
+                "mono.woff2", "label.woff2", "monitor.svg")) {
+            mvc.perform(get("/styles/theme/" + asset)).andExpect(status().isOk());
+        }
+    }
+
+    @Test
     void reportValidatorRejectsUnsuppliedCitation() {
         var report = new InvestigationReport(List.of(new InvestigationReport.Observation("Observed amount", List.of("X1"))),
                 "Review atypical activity", "Purpose unavailable", "REVIEW", List.of("G1"));
