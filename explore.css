@@ -1,0 +1,36 @@
+.container { max-width:1290px }
+.intro { padding-top:1.6rem }
+.intro h1 { font-size:clamp(32px,4vw,52px); letter-spacing:-.045em }
+.panel { background:var(--paper); border:1px solid var(--line); border-radius:4px; padding:clamp(14px,2vw,22px); margin-bottom:16px }
+.between,.row { display:flex; gap:10px; align-items:center; flex-wrap:wrap }
+.between { justify-content:space-between; margin-bottom:8px }
+.between h2,.between p,.map-key { margin-bottom:0 }
+.panel p,.muted { color:var(--muted) }
+input,select { padding:6px; border:1px solid var(--line); border-radius:4px; font:inherit }
+button { font-size:14px }
+#map button { display:flex; border-width:1px; border-style:solid; border-radius:4px; align-items:center }
+#map svg { fill:none; stroke-width:1.7 }
+.table-wrap { overflow:auto }
+table { width:100%; text-align:left; border-collapse:collapse; font-size:14px; white-space:nowrap }
+th,td { padding:10px; border-bottom:1px solid var(--line) }
+th { position:sticky; top:0; background:var(--paper); text-transform:uppercase; font:600 16px Barlow; letter-spacing:.04em }
+td:nth-child(7) { font:500 13px var(--mono) }
+tbody tr:hover { background:var(--hover) }
+button.flagged { background:none; border:none; text-decoration:underline }
+dialog { max-width:min(480px,90vw); color:var(--ink); background:var(--paper); border:1px solid var(--line); border-radius:4px; padding:22px }
+dialog form { float:right }
+dialog::backdrop { background:#0008 }
+@media(max-width:680px) {
+    .intro,.network-filters { width:100% }
+    .network-filters label:first-child { flex-basis:100% }
+    .network-filters select[name=account] { width:100% }
+}
+
+@media(max-width:680px) {
+    thead { position:absolute; clip-path:inset(100%); width:1px; height:1px; overflow:hidden }
+    table,tbody,tr { display:block }
+    tr { border-top:1px solid var(--line); padding-block:8px }
+    td { display:flex; justify-content:space-between; align-items:center; border:0; padding:4px 0 }
+    td::before { content:attr(data-label); color:var(--muted); font:13px Plex }
+    td:last-child:empty { display:none }
+}
