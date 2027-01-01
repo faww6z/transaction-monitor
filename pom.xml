@@ -119,6 +119,10 @@
 
 	<build>
 		<resources>
+            <resource>
+                <directory>site/theme</directory>
+                <targetPath>static/styles/theme</targetPath>
+            </resource>
 			<resource><directory>src/main/resources</directory></resource>
 			<resource>
 				<directory>docs/evaluation</directory>

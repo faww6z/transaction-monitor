@@ -67,11 +67,11 @@ function drawRing() {
         const percent = item.dataset.count / total * 100;
         item.querySelector("small").textContent = percent.toFixed(1) + "%";
         if (!percent) continue;
-        const color = getComputedStyle(item.querySelector(".dot"), "::before").backgroundColor;
-        const gap = percent === 100 ? 0 : Math.min(.55, percent / 5);
+        const color = "var(--" + ["green", "amber", "red"][items.indexOf(item)] + ")";
+        const gap = percent === 100 ? 0 : Math.min(.13, percent / 5);
         stops.push(color + " " + angle + "% " + (angle + percent - gap) + "%");
         angle += percent;
-        stops.push("white " + (angle - gap) + "% " + angle + "%");
+        stops.push("var(--paper) " + (angle - gap) + "% " + angle + "%");
     }
     one(".ring").style.background = "conic-gradient(" + stops.join(",") + ")";
 }
@@ -84,11 +84,12 @@ function setupChart(chart) {
     }
     const series = ["payments", "alerts"];
     const buttons = all(".legend button");
-    const colors = ["#0a9279", "#d98e29"];
+    const colors = ["var(--green)", "var(--amber)"];
     const date = d => new Date(d.date + "T00:00:00Z").toLocaleDateString("en-US",
         {month:"short",day:"numeric",timeZone:"UTC"});
     const ns = "http://www.w3.org/2000/svg";
     const svg = document.createElementNS(ns,"svg");
+    svg.setAttribute("aria-label","Daily activity. Use left and right arrows to inspect dates.");
     const tip = document.createElement("output");
     tip.hidden = true;
     chart.append(svg, tip);
@@ -97,25 +98,30 @@ function setupChart(chart) {
         svg.replaceChildren();
         tip.hidden = true;
         const rows = data.slice(-Number(one("#period").value));
-        one("#range").textContent = rows[0].date+" – "+rows.at(-1).date;
+        one("#range").textContent = rows[0].date+" – "+rows.at(-1).date+" UTC";
         const width = chart.clientWidth - 54;
         const height = chart.clientHeight - 43;
         const visible = i => buttons[i].getAttribute("aria-pressed") === "true";
         const maximum = Math.max(1, ...rows.flatMap(d => series.map((key,i) => visible(i) ? +d[key] : 0)));
-        const step = Math.ceil(maximum / 4);
+        const step = Math.ceil(maximum / 9);
+        const ticks = Math.ceil(maximum / step);
         const x = i => 28 + width * i / (rows.length - 1);
-        const y = n => 12 + height * (1 - n / (4 * step));
+        const y = n => 12 + height * (1 - n / (ticks * step));
         function add(tag, attributes, parent = svg) {
             const node = document.createElementNS(ns,tag);
             for (const [key,value] of Object.entries(attributes)) node.setAttribute(key,value);
             parent.append(node);
             return node;
         }
-        for (let i=0; i<=4; i++) {
+        for (let i=0; i<=ticks; i++) {
             const top = y(i*step);
-            add("line",{x1:x(0),x2:28+width,y1:top,y2:top,stroke:"#e1e9e5","stroke-width":1,"stroke-dasharray":"3 4"});
+            add("line",{x1:x(0),x2:28+width,y1:top,y2:top,stroke:"var(--grid)","stroke-width":1});
             add("text",{x:0,y:top+4}).textContent = i*step;
         }
+        rows.forEach((row,i) => {
+            if (width > 420 || i%2 === 0 || i === rows.length-1)
+                add("line",{x1:x(i),x2:x(i),y1:12,y2:y(0),stroke:"var(--grid)","stroke-width":1});
+        });
         const intervals = Math.max(2, Math.min(6,Math.floor(width/70)));
         for (let j=0; j<=intervals; j++) {
             const i = Math.round((rows.length-1)*j/intervals);
@@ -125,23 +131,39 @@ function setupChart(chart) {
             if (!visible(index)) return;
             const line = rows.map((row,i) => (i ? "L" : "M")+x(i)+" "+y(+row[key])).join(" ");
             const color = colors[index];
-            const id = "fill-"+key;
-            const gradient = add("linearGradient",{id,x1:0,y1:0,x2:0,y2:1});
-            add("stop",{offset:0,"stop-color":color,"stop-opacity":.18},gradient);
-            add("stop",{offset:1,"stop-color":color,"stop-opacity":.01},gradient);
-            add("path",{d:line+" V"+y(0)+" H28 Z",fill:"url(#"+id+")"});
-            add("path",{d:line,fill:"none",stroke:color,"stroke-width":2.3});
+            add("path",{d:line,fill:"none",stroke:color,"stroke-width":3});
         });
         const cursor = add("line",{y1:8,y2:y(0),stroke:"#879d94","stroke-width":1,"stroke-dasharray":"3 4",visibility:"hidden"});
+        const pins = colors.map(color => add("circle",{r:4.5,fill:color,stroke:"var(--paper)","stroke-width":2,visibility:"hidden"}));
         rows.forEach((row,i) => {
             const label = date(row)+"\nTransactions   "+row.payments+"\nAlerts   "+row.alerts;
             const dx = width / (rows.length-1);
             const target = add("rect",{x:x(i)-(i ? dx/2 : 0),y:0,width:i && i<rows.length-1 ? dx : dx/2,height:height+18,fill:"transparent",
-                tabindex:0,role:"img","aria-label":label});
-            target.onfocus = target.onpointerenter = () => {
-                tip.textContent = label;
+                tabindex:i===0 ? 0 : -1,role:"img","aria-label":label});
+            target.onkeydown = e => {
+                if (e.key === "Escape") target.onblur();
+                if (e.key === "ArrowLeft" && i) target.previousElementSibling.focus();
+                if (e.key === "ArrowRight" && i+1 < rows.length) target.nextElementSibling.focus();
+            };
+            target.onfocus = target.onpointerenter = target.onclick = () => {
+                const heading = document.createElement("b");
+                heading.textContent = date(row) + ", " + row.date.slice(0,4) + " UTC";
+                tip.replaceChildren(heading);
+                series.forEach((key,k) => {
+                    if (!visible(k)) return;
+                    pins[k].setAttribute("visibility","visible");
+                    pins[k].setAttribute("cx",x(i));
+                    pins[k].setAttribute("cy",y(row[key]));
+                    const line = document.createElement("span");
+                    const dot = document.createElement("i");
+                    dot.style.background = colors[k];
+                    const value = document.createElement("em");
+                    value.textContent = row[key];
+                    line.append(dot,buttons[k].textContent,value);
+                    tip.append(line);
+                });
                 tip.hidden = false;
-                tip.style.left = Math.max(0,Math.min(chart.clientWidth-tip.offsetWidth,x(i)+8))+"px";
+                tip.style.left = Math.max(0,x(i)+tip.offsetWidth+12 > chart.clientWidth ? x(i)-tip.offsetWidth-12 : x(i)+12)+"px";
                 cursor.setAttribute("x1",x(i));
                 cursor.setAttribute("x2",x(i));
                 cursor.setAttribute("visibility","visible");
@@ -149,6 +171,7 @@ function setupChart(chart) {
             target.onblur = target.onpointerleave = () => {
                 tip.hidden = true;
                 cursor.setAttribute("visibility","hidden");
+                pins.forEach(pin => pin.setAttribute("visibility","hidden"));
             };
         });
     }

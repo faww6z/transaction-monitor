@@ -4,22 +4,25 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Transaction Monitor</title>
+    <link rel="icon" href="/styles/theme/monitor.svg">
+    <script src="/styles/theme/theme.js"></script>
+    <link rel="stylesheet" href="/styles/theme/theme.css">
     <link rel="stylesheet" href="/styles/workspace.css">
 </head>
-<body>
+<body class="overview">
 <div th:replace="~{shell :: nav('home')}"></div>
 <main id="main" class="wrap">
-<div class="between lead"><div><h1>Overview</h1><p>Transaction monitoring and case activity</p></div>
+<div class="between lead"><div><h1>Overview</h1></div>
     <form th:action="@{/demo}" method="post"><button><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 4v16l13-8Z"/></svg>Run demo case</button></form>
 </div>
 <form class="sample between" th:unless="${sampleLoaded}" th:action="@{/sample}" method="post">
     <div><strong>Explore a month of synthetic activity</strong><br>Add 30 days of sample payments and alerts to this database once.</div>
     <button class="secondary">Load sample data</button>
 </form>
-<div class="metrics panel"><a href="/transactions"><span><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 7h17l-4-4M21 17H4l4 4"/></svg>Transactions</span><strong th:text="${#numbers.formatInteger(totalTransactions,1,'COMMA')}"></strong></a>
-<a href="/alerts"><span><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3 2 20h20Z M12 9v4m0 3v.2"/></svg>Total alerts</span><strong th:text="${#numbers.formatInteger(totalAlerts,1,'COMMA')}"></strong></a>
-<a href="/alerts?status=OPEN"><span><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 13l3-9h12l3 9v7H3zM3 13h6l1 3h4l1-3h6"/></svg>Open alerts</span><strong th:text="${#numbers.formatInteger(openAlerts,1,'COMMA')}"></strong></a>
-<a href="/alerts?status=UNDER_REVIEW"><span><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0 M12 7v5l3 2"/></svg>Under review</span><strong th:text="${#numbers.formatInteger(underReview,1,'COMMA')}"></strong></a>
+<div class="metrics panel"><a href="/transactions"><span>Transactions</span><strong th:text="${#numbers.formatInteger(totalTransactions,1,'COMMA')}"></strong></a>
+<a href="/alerts"><span>Total alerts</span><strong th:text="${#numbers.formatInteger(totalAlerts,1,'COMMA')}"></strong></a>
+<a href="/alerts?status=OPEN"><span>Open alerts</span><strong th:text="${#numbers.formatInteger(openAlerts,1,'COMMA')}"></strong></a>
+<a href="/alerts?status=UNDER_REVIEW"><span>Under review</span><strong th:text="${#numbers.formatInteger(underReview,1,'COMMA')}"></strong></a>
 </div>
 <div class="charts">
     <section class="panel">
@@ -27,7 +30,7 @@
             <select id="period" aria-label="Activity period"><option value="30">30 days</option><option value="14">14 days</option><option value="7">7 days</option></select>
         </div>
         <div class="legend"><button class="plain dot" aria-pressed="true">Transactions</button><button class="plain dot amber" aria-pressed="true">Alerts</button>
-            <small>Event date · UTC</small></div>
+            </div>
         <div id="chart">
             <span th:each="d : ${daily}" th:attr="data-date=${d.day},data-payments=${d.payments},data-alerts=${d.alerts}"></span>
             <p th:if="${daily.isEmpty()}">No transactions yet. Load sample data or run a demo case.</p>
@@ -38,7 +41,7 @@
         </div>
     </section>
     <section class="panel"><h2>Risk distribution</h2>
-        <div class="ring"><div><strong th:text="${totalTransactions}"></strong>Scored</div></div>
+        <div class="ring"><div><strong th:text="${totalTransactions}"></strong></div></div>
         <a th:each="entry : ${byRisk}" class="distribution" th:href="@{/transactions(q=${entry.key})}" th:attr="data-count=${entry.value}">
             <span class="dot" th:text="${#strings.capitalize(#strings.toLowerCase(entry.key.name()))}"></span>
             <b th:text="${entry.value}"></b><small></small></a>
@@ -47,13 +50,13 @@
 <section class="panel flush">
     <div class="between"><h2>Recent alerts</h2><a href="/alerts">View queue →</a></div>
     <div class="table-wrap"><table class="responsive">
-        <thead><tr><th>Alert</th><th>Account</th><th>Amount</th><th>Risk score</th><th>Status</th><th>Created · UTC</th></tr></thead>
+        <thead><tr><th>Alert</th><th>Account</th><th>Amount</th><th>Risk score</th><th>Status</th><th>Created UTC</th></tr></thead>
         <tbody>
         <tr th:each="a : ${recentAlerts}">
             <td><a th:href="@{/alerts/{id}(id=${a.id})}" th:text="|#${a.id}|"></a></td>
             <td class="identifier" th:text="${a.transaction.accountId ?: '—'}"></td>
             <td th:text="${#numbers.formatDecimal(a.transaction.amount,1,'COMMA',2,'POINT')}"></td>
-            <td><span class="risk" th:classappend="${#strings.toLowerCase(a.riskScore.riskLevel.name())}" th:text="|${a.riskScore.score} · ${a.riskScore.riskLevel}|"></span></td>
+            <td><span class="risk" th:classappend="${#strings.toLowerCase(a.riskScore.riskLevel.name())}" th:text="|${a.riskScore.score} ${a.riskScore.riskLevel}|"></span></td>
             <td><span class="pill" th:text="${a.status}"></span></td>
             <td th:text="${#temporals.format(a.createdAt,'dd MMM yyyy, HH:mm','UTC')}"></td>
         </tr>

@@ -1,26 +1,28 @@
 <!doctype html>
 <html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
 <body>
+<div th:fragment="themes" class="themes" role="group" aria-label="Appearance"><button type="button" data-mode="light" aria-label="Light mode" title="Light mode"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4" />  <path d="M12 2v2" />  <path d="M12 20v2" />  <path d="m4.93 4.93 1.41 1.41" />  <path d="m17.66 17.66 1.41 1.41" />  <path d="M2 12h2" />  <path d="M20 12h2" />  <path d="m6.34 17.66-1.41 1.41" />  <path d="m19.07 4.93-1.41 1.41" /></svg></button><button type="button" data-mode="dark" aria-label="Dark mode" title="Dark mode"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401" /></svg></button></div>
 <div th:fragment="nav(active)">
     <script defer src="/styles/workspace.js"></script>
     <a class="skip" href="#main">Skip navigation</a>
     <aside id="rail">
-        <a class="brand" href="/"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M3 20 11 5M5 28 18 4M13 28 25 6M21 28 29 13"/></svg>Monitor</a>
-        <nav><small>Workspace</small><a href="/" th:attr="aria-current=${active == 'home' ? 'page' : null}"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z"/></svg>Overview</a>
-<a href="/alerts" th:attr="aria-current=${active == 'alert' ? 'page' : null}"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3 2 20h20Z M12 9v4m0 3v.2"/></svg>Alert queue</a>
-<a href="/transactions" th:attr="aria-current=${active == 'tx' ? 'page' : null}"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 7h17l-4-4M21 17H4l4 4"/></svg>Transactions</a>
-<a href="/customers" th:attr="aria-current=${active == 'customers' ? 'page' : null}"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="9" cy="8" r="4"/><path d="M2 20v-2a7 5 0 0 1 14 0v2M16 4a4 4 0 0 1 0 8m2 2q4 1 4 6"/></svg>Customers</a>
-<small>Governance</small><a href="/audit" th:attr="aria-current=${active == 'audit' ? 'page' : null}"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 11a9 9 0 1 1 2 7 M3 5v6h6 M12 7v6l3 2"/></svg>Audit trail</a>
-<a href="/evaluation" th:attr="aria-current=${active == 'model' ? 'page' : null}"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 20V10m5 10V4m6 16v-7m5 7V7"/></svg>Model evaluation</a>
-</nav>
+        <a class="brand" href="/"><svg class="symbol" viewBox="0 0 32 32" aria-hidden="true"><path d="M2 2h20L8 16l14 14H2zM30 2v22l-7-7H13L30 2z"/></svg>Monitor</a>
+        <nav aria-label="Workspace">
+            <a href="/" th:attr="aria-current=${active == 'home' ? 'page' : null}"><svg viewBox="0 0 24 24" aria-hidden="true"><rect width="7" height="9" x="3" y="3" rx="1" />  <rect width="7" height="5" x="14" y="3" rx="1" />  <rect width="7" height="9" x="14" y="12" rx="1" />  <rect width="7" height="5" x="3" y="16" rx="1" /></svg>Overview</a>
+            <a href="/alerts" th:attr="aria-current=${active == 'alert' ? 'page' : null}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.268 21a2 2 0 0 0 3.464 0" />  <path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326" /></svg>Alert queue</a>
+            <a href="/customers" th:attr="aria-current=${active == 'customers' ? 'page' : null}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 22v-1a3 3 0 0 0-3-3H5a3 3 0 0 0-3 3v1" />  <path d="M22 16v-1a3 3 0 0 0-3-3h-4" />  <circle cx="16" cy="5" r="3" />  <circle cx="8" cy="11" r="3" /></svg>Customers</a>
+            <a href="/transactions" th:attr="aria-current=${active == 'tx' ? 'page' : null}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m16 3 4 4-4 4" />  <path d="M20 7H4" />  <path d="m8 21-4-4 4-4" />  <path d="M4 17h16" /></svg>Transactions</a>
+            <a href="/audit" th:attr="aria-current=${active == 'audit' ? 'page' : null}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z" />  <path d="M14 2v5a1 1 0 0 0 1 1h5" />  <path d="M10 9H8" />  <path d="M16 13H8" />  <path d="M16 17H8" /></svg>Audit trail</a>
+            <a href="/evaluation" th:attr="aria-current=${active == 'model' ? 'page' : null}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z" />  <path d="M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12" />  <path d="M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17" /></svg>Model evaluation</a>
+        </nav>
         <div class="identity"><b class="avatar">A</b><div><strong sec:authentication="name">Analyst</strong><br>Risk analyst</div>
-            <form th:action="@{/logout}" method="post"><button class="plain" aria-label="Sign out" title="Sign out"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M10 4H4v16h6 M9 12h12m-5-5 5 5-5 5"/></svg></button></form>
+            <form th:action="@{/logout}" method="post"><button class="plain" aria-label="Sign out" title="Sign out"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m16 17 5-5-5-5" />  <path d="M21 12H9" />  <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" /></svg></button></form>
         </div>
     </aside>
     <header class="top">
-        <button class="plain toggle" aria-label="Navigation" aria-controls="rail" aria-expanded="false"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
-        <form action="/transactions" class="search"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0 M15 15l6 6"/></svg><input type="search" name="q" aria-label="Search transactions" placeholder="Search transactions…" maxlength="128"><kbd>⌘ K</kbd></form>
-        <span class="environment">Local workspace</span>
+        <button class="plain toggle" aria-label="Navigation" aria-controls="rail" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16" />  <path d="M4 12h16" />  <path d="M4 19h16" /></svg></button>
+        <form action="/transactions" class="search"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m21 21-4.34-4.34" />  <circle cx="11" cy="11" r="8" /></svg><input type="search" name="q" aria-label="Search transactions" placeholder="Search transactions…" maxlength="128"><kbd>⌘ K</kbd></form>
+        <div th:replace="~{shell :: themes}"></div><span class="environment"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z" />  <path d="M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12" />  <path d="M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17" /></svg>Local workspace</span>
     </header>
 </div>
 </body></html>

@@ -4,10 +4,14 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Transaction Monitor</title>
+    <link rel="icon" href="/styles/theme/monitor.svg">
+    <script src="/styles/theme/theme.js"></script>
+    <link rel="stylesheet" href="/styles/theme/theme.css">
     <link rel="stylesheet" href="/styles/workspace.css">
 </head>
 <body class="login">
-<main class="panel"><a class="brand" href="/"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M3 20 11 5M5 28 18 4M13 28 25 6M21 28 29 13"/></svg>Monitor</a>
+<div th:replace="~{shell :: themes}"></div>
+<main class="panel"><a class="brand" href="/"><svg class="symbol" viewBox="0 0 32 32" aria-hidden="true"><path d="M2 2h20L8 16l14 14H2zM30 2v22l-7-7H13L30 2z"/></svg>Monitor</a>
     <h1>Analyst sign in</h1>
     <p th:if="${param.error}" role="alert">Check your username and password.</p>
     <p th:if="${param.logout}">You have signed out.</p>
