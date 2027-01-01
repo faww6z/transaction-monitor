@@ -63,6 +63,14 @@ Starting the demo reuses an active case. After closure it creates a new isolated
 
 Local startup requires database, analyst and ingestion passwords. Only test resources include fixture credentials. The dashboard reads the packaged benchmark snapshot. Regenerate the results and chart before rebuilding to update it.
 
+## Transaction network
+
+Choose **Load sample data** and open **Network**. Select a counterparty to see which accounts interacted with it, filter to **Alerts only**, or select a related account and choose **Explore this account**. You can also open the current network from a customer profile or alert.
+
+The map covers 7, 30 or 90 days through the focus account’s latest event. The minimum applies to each transaction before ranking. The map shows up to five counterparties by gross volume and four other accounts by shared counterparty count, breaking ties by volume then ID. Each pair contributes its latest 20 events to the displayed counts and totals. Arrows follow the balance rules, with cash in flowing toward the account. A common counterparty does not establish a direct transfer or common ownership. Separate seeded case replays stay isolated.
+
+[Light theme](docs/screenshots/network-light.png) · [Dark theme](docs/screenshots/network-dark.png) · [Mobile layout](docs/screenshots/network-mobile.png)
+
 ## Customer profiles
 
 Choose **Load sample data**, then **Customers**. Search for Avery Brooks and switch between the two accounts. Each account shows the last 30 days ending at its latest event, expected versus observed volume, median amount, frequent counterparties and recent cases. Select an alert to inspect the earlier activity known when the transaction arrived.

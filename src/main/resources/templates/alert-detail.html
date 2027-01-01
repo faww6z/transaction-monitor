@@ -16,6 +16,7 @@
     <a class="back" href="/alerts">← Alert queue</a>
     <h1 th:text="|Alert #${alert.id}|"></h1>
     <div class="meta">
+        <a th:if="${alert.transaction.accountId}" th:href="@{/network(account=${alert.transaction.accountId})}">Current network →</a>
         <span class="pill" th:text="${alert.status}">OPEN</span>
         <span class="risk" th:classappend="${#strings.toLowerCase(alert.riskScore.riskLevel.name())}" th:text="|${alert.riskScore.riskLevel} priority · ${alert.riskScore.score}/100|">Priority</span>
         <span class="pill" th:if="${seededCase and latest}">Seeded demo case</span>

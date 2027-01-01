@@ -18,7 +18,8 @@
         <p th:if="${profile.customer_id}" th:text="|${profile.occupation} · ${profile.region} · ${profile.review_tier} review · Synthetic profile|"></p>
         <p th:unless="${profile.customer_id}">No verified customer link. Activity is limited to this account.</p>
     </div>
-    <a th:href="@{/transactions(q=${profile.id})}">Explore transactions →</a>
+    <div class="row"><a th:href="@{/network(account=${profile.id})}">View network →</a>
+    <a th:href="@{/transactions(q=${profile.id})}">Explore transactions →</a></div>
 </div>
 <div class="periods tabs" th:if="${linked.size() > 1}">
     <a th:each="account : ${linked}" th:classappend="${account == profile.id ? 'active' : ''}"

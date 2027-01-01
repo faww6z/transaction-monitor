@@ -301,4 +301,63 @@ class InvestigationWorkflowTest {
         assertThrows(IllegalArgumentException.class, () -> report.validate(Set.of("R0", "G1")));
         assertDoesNotThrow(() -> report.validate(Set.of("X1", "G1")));
     }
+
+    @Test
+    void networkLimitsPeersToSharedPartiesWithinFocusWindow() throws Exception {
+        var time = SeededCase.EVENT_TIME;
+        transactions.ingest(SeededCase.payment("net-focus", "FOCUS", time, 120));
+        var incoming = SeededCase.payment("net-in", "PEER", time.minusSeconds(60), 100);
+        incoming.setType(com.fawwaz.transactionmonitor.domain.enums.TransactionType.CASH_IN);
+        transactions.ingest(incoming);
+        transactions.ingest(SeededCase.payment("net-low", "SMALL", time, 99));
+        transactions.ingest(SeededCase.payment("net-old", "PAST", time.minusSeconds(8 * 86400), 150));
+        transactions.ingest(SeededCase.payment("net-ahead", "FUTURE", time.plusSeconds(1), 150));
+        var unrelated = SeededCase.payment("net-other", "OTHER", time, 100);
+        unrelated.setCounterpartyId("FOCUS");
+        transactions.ingest(unrelated);
+        var mvc = MockMvcBuilders.webAppContextSetup(web).build();
+        mvc.perform(get("/network?account=FOCUS&minimum=100&days=7"))
+                .andExpect(status().isOk())
+                .andExpect(model().attribute("rows", org.hamcrest.Matchers.hasSize(2)))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("data-account=\"PEER\"")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("data-flow=\"in\"")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("data-flow=\"out\"")));
+        mvc.perform(get("/network?account=FOCUS&minimum=130"))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("No matching connections")));
+        mvc.perform(get("/network?days=0")).andExpect(status().isBadRequest());
+        mvc.perform(get("/network?minimum=-1")).andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void networkKeepsSeededReplayIsolatedAndLinksItsAlert() throws Exception {
+        var id = demo.submit();
+        var account = alerts.getAlert(id).getTransaction().getAccountId();
+        transactions.ingest(SeededCase.payment("net-unlinked", "OTHER", SeededCase.EVENT_TIME, 120));
+        var mvc = MockMvcBuilders.webAppContextSetup(web).build();
+        mvc.perform(get("/network").param("account", account))
+                .andExpect(status().isOk())
+                .andExpect(model().attribute("rows", org.hamcrest.Matchers.hasSize(13)))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("href=\"/alerts/" + id + "\"")));
+        mvc.perform(get("/network?account=OTHER")).andExpect(model().attribute("rows", org.hamcrest.Matchers.hasSize(1)));
+    }
+
+    @Test
+    void networkBoundsEachLayerAndKeepsLatestEvidence() throws Exception {
+        for (int i = 0; i < 6; i++) {
+            var payment = SeededCase.payment("net-party-" + i, "CENTER", SeededCase.EVENT_TIME, 100 + i);
+            payment.setCounterpartyId("MER-" + i);
+            transactions.ingest(payment);
+            transactions.ingest(SeededCase.payment("net-peer-" + i, "PEER-" + i, SeededCase.EVENT_TIME, 100 + i));
+        }
+        for (int i = 0; i < 21; i++) {
+            transactions.ingest(SeededCase.payment("net-history-" + i, "CENTER",
+                    SeededCase.EVENT_TIME.minusSeconds(i), i == 20 ? 999 : 100));
+        }
+        MockMvcBuilders.webAppContextSetup(web).build().perform(get("/network"))
+                .andExpect(model().attribute("focus", "CENTER"))
+                .andExpect(model().attribute("rows", org.hamcrest.Matchers.hasSize(28)))
+                .andExpect(content().string(org.hamcrest.Matchers.not(org.hamcrest.Matchers.containsString("MER-1"))))
+                .andExpect(content().string(org.hamcrest.Matchers.not(org.hamcrest.Matchers.containsString("PEER-1"))))
+                .andExpect(content().string(org.hamcrest.Matchers.not(org.hamcrest.Matchers.containsString("999.00"))));
+    }
 }
