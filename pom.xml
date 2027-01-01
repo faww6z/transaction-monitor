@@ -120,6 +120,10 @@
 	<build>
 		<resources>
             <resource>
+                <directory>site/network</directory>
+                <targetPath>static/styles</targetPath>
+            </resource>
+            <resource>
                 <directory>site/theme</directory>
                 <targetPath>static/styles/theme</targetPath>
             </resource>

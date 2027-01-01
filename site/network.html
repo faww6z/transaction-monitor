@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="Explore a synthetic transaction network and inspect linked alerts.">
+    <title>Transaction Monitor · Transaction Network</title>
+    <link rel="icon" href="theme/monitor.svg">
+    <script src="theme/theme.js"></script>
+    <link rel="stylesheet" href="theme/theme.css">
+    <link rel="stylesheet" href="replay.css">
+    <link rel="stylesheet" href="network/network.css">
+    <link rel="stylesheet" href="explore.css">
+    <script type="module" src="explore.js"></script>
+</head>
+<body>
+<header class="masthead">
+    <div class="container masthead-inner">
+        <a class="wordmark" href="./"><svg class="symbol" viewBox="0 0 32 32" aria-hidden="true"><path d="M2 2h20L8 16l14 14H2zM30 2v22l-7-7H13L30 2z"/></svg>Monitor</a>
+        <div class="themes" role="group" aria-label="Appearance"><button type="button" data-mode="light" aria-label="Light mode" title="Light mode"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4" />  <path d="M12 2v2" />  <path d="M12 20v2" />  <path d="m4.93 4.93 1.41 1.41" />  <path d="m17.66 17.66 1.41 1.41" />  <path d="M2 12h2" />  <path d="M20 12h2" />  <path d="m6.34 17.66-1.41 1.41" />  <path d="m19.07 4.93-1.41 1.41" /></svg></button><button type="button" data-mode="dark" aria-label="Dark mode" title="Dark mode"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401" /></svg></button></div><div class="top-links">
+            <a href="./">← Investigation replay</a>
+            <a href="https://github.com/faww6z/transaction-monitor/tree/main">Source code</a>
+        </div>
+    </div>
+</header>
+<main class="container">
+    <div class="intro">
+        <div><h1>Transaction network</h1><p>Explore 30 days of synthetic payments across 22 accounts.</p></div>
+        <form class="network-filters" action="network.html">
+            <label>Focus account<select name="account"></select></label>
+            <label>Window<select name="days"><option value="7">7 days</option><option value="30">30 days</option></select></label>
+            <label>Min. amount<input name="minimum" type="number" min="0" step="0.01"></label>
+            <button class="primary" disabled>Apply</button>
+        </form>
+    </div>
+    <p id="status" role="status">Loading the network…</p>
+    <a href="network.html" id="clear" hidden>Reset filters</a>
+    <div id="results" hidden>
+    <section class="panel" id="network">
+        <div class="between">
+            <h2>Account connections</h2>
+            <span class="muted">Through <span class="timestamp"></span> UTC</span>
+        </div>
+        <p>Select a node to inspect its transactions. Shared counterparties alone do not establish a transfer between accounts.</p>
+        <div class="map-scroll" tabindex="0" aria-label="Scrollable transaction map">
+            <div id="map">
+                <svg aria-hidden="true"></svg>
+                <div><strong>Focus account</strong><div id="origin"></div></div>
+                <div><strong>Counter<wbr>parties</strong><div id="parties"></div></div>
+                <div><strong>Related accounts</strong><div id="peers"></div></div>
+            </div>
+        </div>
+        <div class="between map-key">
+            <div class="row"><span>→ Flow direction</span><span class="flagged">◆ Linked alert</span></div>
+            <span>Top 5 counterparties by volume · 4 accounts with the most shared connections · Latest 20 per pair</span>
+        </div>
+    </section>
+    <section class="panel" id="ledger">
+        <div class="between">
+            <h2>Transaction evidence</h2>
+            <div class="row"><label><input type="checkbox" id="flagged"> Alerts only</label>
+                <button class="secondary" id="reset">Show all</button></div>
+        </div>
+        <div class="between">
+            <p id="summary" aria-live="polite"></p>
+            <a id="refocus" hidden>Explore this account →</a>
+        </div>
+        <div class="table-wrap"><table class="responsive">
+            <thead><tr><th>ID</th><th>Time · UTC</th><th>Account</th><th>Flow</th><th>Counterparty</th><th>Type</th><th>Amount</th><th>Alert</th></tr></thead>
+            <tbody></tbody>
+        </table></div>
+    </section>
+    </div>
+    <dialog aria-labelledby="alert-title">
+        <form method="dialog"><button class="secondary">Close</button></form>
+        <h2 id="alert-title"></h2>
+        <p id="payment"></p>
+        <p id="reason"></p>
+    </dialog>
+</main></body></html>

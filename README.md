@@ -2,7 +2,7 @@
 
 A synthetic financial crime investigation lab. Submit a payment, inspect why the detector flagged it, review an evidence-linked AI draft, and record the analyst’s decision. The decision, actor, rationale, and any use of the AI draft appear in the audit trail.
 
-[Try the two-minute public replay](https://faww6z.github.io/transaction-monitor/) · [Detection benchmark](docs/evaluation/README.md)
+[Try the two-minute public replay](https://faww6z.github.io/transaction-monitor/) · [Explore the transaction network](https://faww6z.github.io/transaction-monitor/network.html) · [Detection benchmark](docs/evaluation/README.md)
 
 ![Local analyst overview with interactive transaction and risk charts](docs/screenshots/overview.png)
 
@@ -64,6 +64,8 @@ Starting the demo reuses an active case. After closure it creates a new isolated
 Local startup requires database, analyst and ingestion passwords. Only test resources include fixture credentials. The dashboard reads the packaged benchmark snapshot. Regenerate the results and chart before rebuilding to update it.
 
 ## Transaction network
+
+The [public network](https://faww6z.github.io/transaction-monitor/network.html) uses a separate 30-day synthetic snapshot with 7-day and 30-day filters. It shares the local graph renderer and saves the same theme preference as the replay. To regenerate the snapshot, use a fresh disposable database with only **Load sample data** and run `psql -At -f scripts/export-network.sql > site/activity.json` against that database. Never export customer data.
 
 Choose **Load sample data** and open **Network**. Select a counterparty to see which accounts interacted with it, filter to **Alerts only**, or select a related account and choose **Explore this account**. You can also open the current network from a customer profile or alert.
 
